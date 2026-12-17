@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>量化选股名单 · 2026-12-16 (CSI300)</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  color: #1f2d34;
+  background: #f2f5f3;
+  line-height: 1.65;
+  font-family: 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', system-ui, sans-serif;
+}
+main { max-width: 1120px; margin: 0 auto; padding: 28px 20px 56px; }
+header.hero {
+  background: linear-gradient(135deg, #123b38 0%, #1b544e 100%);
+  color: #f6fbf9;
+  border-radius: 14px;
+  padding: 26px 28px;
+  margin-bottom: 18px;
+  box-shadow: 0 6px 20px rgba(18, 59, 56, 0.14);
+}
+header.hero h1 { margin: 0 0 8px; font-size: clamp(24px, 3.6vw, 34px); line-height: 1.25; }
+header.hero p.subtitle { margin: 0 0 14px; color: #d6ebe5; font-size: 14px; }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.badge {
+  display: inline-block;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 13px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+.risk-banner {
+  background: #fff1f0;
+  border: 2px solid #d93829;
+  border-left-width: 6px;
+  border-radius: 10px;
+  padding: 15px 18px;
+  margin-bottom: 18px;
+  color: #6b1510;
+}
+.risk-banner strong.risk-title {
+  display: block;
+  font-size: 16px;
+  color: #b71c1c;
+  margin-bottom: 4px;
+}
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.card {
+  background: #ffffff;
+  border: 1px solid #d9e4de;
+  border-radius: 12px;
+  padding: 20px 22px;
+  box-shadow: 0 2px 8px rgba(20, 46, 42, 0.04);
+}
+.card h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+  color: #163d3a;
+  border-bottom: 1px solid #e7efea;
+  padding-bottom: 8px;
+}
+.kv-list { margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.kv-list li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px dashed #edf2ef; }
+.kv-list li:last-child { border-bottom: none; }
+.kv-list span.k { color: #526761; flex-shrink: 0; }
+.kv-list span.v { color: #1a2b28; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.guide-card {
+  background: #f5fbf8;
+  border: 1px solid #bfe0d4;
+  border-left: 5px solid #167a6e;
+  border-radius: 12px;
+  padding: 18px 22px;
+  margin-bottom: 20px;
+}
+.guide-card h2 { margin: 0 0 10px; font-size: 18px; color: #124843; }
+.guide-card ul { margin: 0; padding-left: 20px; font-size: 14px; }
+.guide-card li { margin: 6px 0; }
+section.table-section {
+  background: #ffffff;
+  border: 1px solid #d9e4de;
+  border-radius: 12px;
+  padding: 20px 22px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 8px rgba(20, 46, 42, 0.04);
+}
+section.table-section h2 { margin: 0 0 6px; font-size: 20px; color: #163d3a; }
+section.table-section p.desc { margin: 0 0 14px; font-size: 13.5px; color: #526761; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+thead th {
+  position: sticky;
+  top: 0;
+  background: #edf4f0;
+  color: #163d3a;
+  font-weight: 600;
+  padding: 10px 12px;
+  border-bottom: 2px solid #cfe0d7;
+  text-align: left;
+  white-space: nowrap;
+}
+tbody td {
+  padding: 9px 12px;
+  border-bottom: 1px solid #e9f0ec;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+tbody tr:hover { background: #f6faf8; }
+th.num, td.num { text-align: right; }
+td.rank-top { font-weight: 700; color: #13685e; }
+td.rank-bottom { font-weight: 700; color: #9c3d32; }
+td.code { font-family: Consolas, 'Courier New', monospace; font-weight: 600; color: #243b45; }
+.up { color: #c53030; font-weight: 600; }
+.down { color: #1b7a46; font-weight: 600; }
+.flat { color: #5a6c68; }
+.bottom-section { border-color: #ecd4d0; }
+.bottom-section h2 { color: #7e2a22; }
+.bottom-section thead th { background: #fbf1ef; color: #7e2a22; border-bottom-color: #e6c6c1; }
+footer {
+  margin-top: 22px;
+  font-size: 12.5px;
+  color: #5b6e68;
+  text-align: center;
+}
+@media (max-width: 640px) {
+  main { padding: 14px 10px 36px; }
+  header.hero { padding: 18px 16px; }
+  .card, section.table-section { padding: 14px 14px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <h1>最新交易日量化选股名单（2026-12-16）</h1>
+    <p class="subtitle">基于验收通过的 Alpha158 + LightGBM 保守模型，使用截至 2026-12-16 的最新本地行情重训打分。</p>
+    <div class="badges">
+      <span class="badge">数据截至：2026-12-16</span>
+      <span class="badge">股票池：沪深 300 (csi300)</span>
+      <span class="badge">有效打分：300 只</span>
+      <span class="badge">本次验证 RankIC：0.0424</span>
+      <span class="badge">早停树数：120 棵</span>
+    </div>
+  </header>
+
+  <div class="risk-banner" role="alert">
+    <strong class="risk-title">重要风险提示（使用前必读）</strong>
+    <div>
+      <strong>历史回测 ≠ 实盘表现，本名单不构成任何投资建议。</strong>
+      量化因子存在风格切换、阶段性失效与大幅回撤风险，回测未完全覆盖冲击成本、停牌、涨跌停排队与实盘滑点。
+      请务必<strong>先用模拟盘跟踪观察</strong>，切勿直接将模型输出当作买卖指令或重仓押注单只股票。
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h2>模型与本次重训信息</h2>
+      <ul class="kv-list">
+        <li><span class="k">数据截至交易日</span><span class="v">2026-12-16</span></li>
+        <li><span class="k">模型配置</span><span class="v">Alpha158 + LightGBM 保守参数</span></li>
+        <li><span class="k">核心超参数</span><span class="v">lr=0.03, leaves=15, depth=4, min_leaf=200, L2=5.0</span></li>
+        <li><span class="k">标签与预处理</span><span class="v">DropnaLabel + CSRankNorm / 训练集 RobustZScoreNorm + Fillna</span></li>
+        <li><span class="k">训练窗口（近 7 年）</span><span class="v">2018-12-17 至 2025-12-12</span></li>
+        <li><span class="k">早停验证窗（近 1 年）</span><span class="v">2025-12-17 至 2026-12-14</span></li>
+        <li><span class="k">早停树数 / 最佳迭代</span><span class="v">120 棵（best_iter = 120）</span></li>
+        <li><span class="k">本次验证日均 RankIC</span><span class="v">0.0424（240 日，IC=0.0141，RankICIR=0.176）</span></li>
+        <li><span class="k">训练耗时（加载 / 拟合 / 总计）</span><span class="v">146.7s / 34.2s / 298.8s</span></li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>历史验收回测成绩（沪深 300 口径）</h2>
+      <ul class="kv-list">
+        <li><span class="k">验收结论</span><span class="v">6 / 6 项核心审计全部 PASS</span></li>
+        <li><span class="k">2020–2024 样本外 RankIC</span><span class="v">0.036（实测 0.0356）</span></li>
+        <li><span class="k">2020–2024 扣费累计 / 年化超额</span><span class="v">+66.94% / +11.63%（IR 1.53）</span></li>
+        <li><span class="k">2020–2024 最大回撤</span><span class="v">-23.97%</span></li>
+        <li><span class="k">2025–2026 加考 RankIC</span><span class="v">0.042（实测 0.0421）</span></li>
+        <li><span class="k">2025–2026 扣费累计 / 年化超额</span><span class="v">+14.95% / +5.95%（回撤 -10.08%）</span></li>
+        <li><span class="k">2020–2026 七年滚动 RankIC</span><span class="v">均正，7 年均值 0.0391</span></li>
+        <li><span class="k">对应组合策略</span><span class="v">TopkDropout（持有前 50 只，每日最多换 5 只）</span></li>
+        <li><span class="k">名称匹配情况</span><span class="v">300 / 300 只（腾讯行情接口）</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="guide-card">
+    <h2>这份名单怎么用？</h2>
+    <ul>
+      <li><strong>这是“横截面相对排名”，不是单股涨跌预测</strong>：分数高仅表示模型认为该股票在当前股票池中<strong>相对更有优势</strong>，并不代表明天一定会涨。</li>
+      <li><strong>组合用法（对应回测口径）</strong>：回测采用 <strong>TopkDropout 策略——等权持有前 50 只，每个交易日最多换出 5 只跌出前列的持仓</strong>，靠分散化统计优势与控制换手积累超额收益。</li>
+      <li><strong>单只股票分数噪声很大，千万不要只买第 1 名</strong>：日均 RankIC 约 0.036–0.042 属于典型弱信号，押注前 1~3 名极易被个股偶发波动和消息面打穿。</li>
+      <li><strong>交易时点与人工过滤</strong>：本名单基于 <strong>2026-12-16</strong> 收盘数据计算，按回测规则供下一交易日调仓参考；操作前请自行检查停牌、涨跌停、业绩预告与异常公告。</li>
+    </ul>
+  </div>
+
+  <section class="table-section">
+    <h2>模型前 50 名（对应策略“持有前 50 只”）</h2>
+    <p class="desc">按模型打分由高到低排序；分位越高代表排名越靠前（100.0% 为最高分）；收盘价为未复权口径（$close/$factor），近 20 日涨跌幅为复权口径（红涨绿跌）。</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>排名</th>
+            <th>代码</th>
+            <th>名称</th>
+            <th class="num">模型分数</th>
+            <th class="num">分位</th>
+            <th class="num">最近收盘价</th>
+            <th class="num">近 20 日涨跌幅</th>
+          </tr>
+        </thead>
+        <tbody>
+<tr><td class="rank-top">1</td><td class="code">SH601818</td><td>光大银行</td><td class="num">0.1276</td><td class="num">100.0%</td><td class="num">3.18</td><td class="num"><span class="down">-2.74%</span></td></tr>
+<tr><td class="rank-top">2</td><td class="code">SH600015</td><td>华夏银行</td><td class="num">0.1272</td><td class="num">99.7%</td><td class="num">6.75</td><td class="num"><span class="down">-0.73%</span></td></tr>
+<tr><td class="rank-top">3</td><td class="code">SZ000157</td><td>中联重科</td><td class="num">0.1148</td><td class="num">99.3%</td><td class="num">6.14</td><td class="num"><span class="up">+3.19%</span></td></tr>
+<tr><td class="rank-top">4</td><td class="code">SH601766</td><td>中国中车</td><td class="num">0.1101</td><td class="num">99.0%</td><td class="num">6.80</td><td class="num"><span class="up">+0.29%</span></td></tr>
+<tr><td class="rank-top">5</td><td class="code">SH600926</td><td>杭州银行</td><td class="num">0.1100</td><td class="num">98.7%</td><td class="num">17.76</td><td class="num"><span class="down">-0.51%</span></td></tr>
+<tr><td class="rank-top">6</td><td class="code">SH600019</td><td>宝钢股份</td><td class="num">0.1096</td><td class="num">98.3%</td><td class="num">6.13</td><td class="num"><span class="down">-3.02%</span></td></tr>
+<tr><td class="rank-top">7</td><td class="code">SH601825</td><td>沪农商行</td><td class="num">0.1069</td><td class="num">98.0%</td><td class="num">9.72</td><td class="num"><span class="down">-0.51%</span></td></tr>
+<tr><td class="rank-top">8</td><td class="code">SH601009</td><td>南京银行</td><td class="num">0.1065</td><td class="num">97.7%</td><td class="num">12.93</td><td class="num"><span class="down">-0.11%</span></td></tr>
+<tr><td class="rank-top">9</td><td class="code">SZ002142</td><td>宁波银行</td><td class="num">0.1015</td><td class="num">97.3%</td><td class="num">35.38</td><td class="num"><span class="up">+0.42%</span></td></tr>
+<tr><td class="rank-top">10</td><td class="code">SH600036</td><td>招商银行</td><td class="num">0.1015</td><td class="num">97.0%</td><td class="num">42.11</td><td class="num"><span class="down">-2.34%</span></td></tr>
+<tr><td class="rank-top">11</td><td class="code">SH600519</td><td>贵州茅台</td><td class="num">0.0998</td><td class="num">96.7%</td><td class="num">1514.02</td><td class="num"><span class="up">+4.95%</span></td></tr>
+<tr><td class="rank-top">12</td><td class="code">SZ000001</td><td>平安银行</td><td class="num">0.0997</td><td class="num">96.3%</td><td class="num">11.85</td><td class="num"><span class="down">-2.87%</span></td></tr>
+<tr><td class="rank-top">13</td><td class="code">SH601018</td><td>宁波港</td><td class="num">0.0993</td><td class="num">96.0%</td><td class="num">3.65</td><td class="num"><span class="down">-0.19%</span></td></tr>
+<tr><td class="rank-top">14</td><td class="code">SH600018</td><td>上港集团</td><td class="num">0.0988</td><td class="num">95.7%</td><td class="num">5.90</td><td class="num"><span class="down">-1.15%</span></td></tr>
+<tr><td class="rank-top">15</td><td class="code">SH601838</td><td>成都银行</td><td class="num">0.0969</td><td class="num">95.3%</td><td class="num">20.76</td><td class="num"><span class="down">-1.18%</span></td></tr>
+<tr><td class="rank-top">16</td><td class="code">SH601077</td><td>渝农商行</td><td class="num">0.0955</td><td class="num">95.0%</td><td class="num">6.96</td><td class="num"><span class="down">-4.72%</span></td></tr>
+<tr><td class="rank-top">17</td><td class="code">SH600919</td><td>江苏银行</td><td class="num">0.0942</td><td class="num">94.7%</td><td class="num">13.54</td><td class="num"><span class="down">-0.34%</span></td></tr>
+<tr><td class="rank-top">18</td><td class="code">SH600016</td><td>民生银行</td><td class="num">0.0939</td><td class="num">94.3%</td><td class="num">3.45</td><td class="num"><span class="down">-1.42%</span></td></tr>
+<tr><td class="rank-top">19</td><td class="code">SH601618</td><td>中国中冶</td><td class="num">0.0884</td><td class="num">94.0%</td><td class="num">2.52</td><td class="num"><span class="down">-0.60%</span></td></tr>
+<tr><td class="rank-top">20</td><td class="code">SZ000651</td><td>格力电器</td><td class="num">0.0879</td><td class="num">93.7%</td><td class="num">39.62</td><td class="num"><span class="down">-2.77%</span></td></tr>
+<tr><td class="rank-top">21</td><td class="code">SH601901</td><td>方正证券</td><td class="num">0.0871</td><td class="num">93.3%</td><td class="num">6.73</td><td class="num"><span class="flat">0.00%</span></td></tr>
+<tr><td class="rank-top">22</td><td class="code">SZ001965</td><td>招商公路</td><td class="num">0.0867</td><td class="num">93.0%</td><td class="num">10.96</td><td class="num"><span class="up">+0.27%</span></td></tr>
+<tr><td class="rank-top">23</td><td class="code">SH601985</td><td>中国核电</td><td class="num">0.0866</td><td class="num">92.7%</td><td class="num">9.75</td><td class="num"><span class="down">-1.53%</span></td></tr>
+<tr><td class="rank-top">24</td><td class="code">SH601169</td><td>北京银行</td><td class="num">0.0845</td><td class="num">92.3%</td><td class="num">6.09</td><td class="num"><span class="down">-3.20%</span></td></tr>
+<tr><td class="rank-top">25</td><td class="code">SH601816</td><td>京沪高铁</td><td class="num">0.0840</td><td class="num">92.0%</td><td class="num">5.30</td><td class="num"><span class="up">+0.34%</span></td></tr>
+<tr><td class="rank-top">26</td><td class="code">SZ000333</td><td>美的集团</td><td class="num">0.0829</td><td class="num">91.7%</td><td class="num">92.62</td><td class="num"><span class="down">-0.59%</span></td></tr>
+<tr><td class="rank-top">27</td><td class="code">SH601788</td><td>XD光大证</td><td class="num">0.0817</td><td class="num">91.3%</td><td class="num">13.17</td><td class="num"><span class="down">-0.06%</span></td></tr>
+<tr><td class="rank-top">28</td><td class="code">SZ002352</td><td>顺丰控股</td><td class="num">0.0812</td><td class="num">91.0%</td><td class="num">33.39</td><td class="num"><span class="down">-1.21%</span></td></tr>
+<tr><td class="rank-top">29</td><td class="code">SH600219</td><td>南山铝业</td><td class="num">0.0802</td><td class="num">90.7%</td><td class="num">4.23</td><td class="num"><span class="up">+0.95%</span></td></tr>
+<tr><td class="rank-top">30</td><td class="code">SZ002294</td><td>信立泰</td><td class="num">0.0785</td><td class="num">90.3%</td><td class="num">26.52</td><td class="num"><span class="down">-1.05%</span></td></tr>
+<tr><td class="rank-top">31</td><td class="code">SH600941</td><td>中国移动</td><td class="num">0.0783</td><td class="num">90.0%</td><td class="num">103.85</td><td class="num"><span class="down">-3.29%</span></td></tr>
+<tr><td class="rank-top">32</td><td class="code">SH601088</td><td>中国神华</td><td class="num">0.0782</td><td class="num">89.7%</td><td class="num">50.36</td><td class="num"><span class="down">-0.65%</span></td></tr>
+<tr><td class="rank-top">33</td><td class="code">SH601916</td><td>浙商银行</td><td class="num">0.0781</td><td class="num">89.3%</td><td class="num">3.00</td><td class="num"><span class="down">-0.91%</span></td></tr>
+<tr><td class="rank-top">34</td><td class="code">SH600585</td><td>海螺水泥</td><td class="num">0.0779</td><td class="num">89.0%</td><td class="num">17.92</td><td class="num"><span class="down">-2.35%</span></td></tr>
+<tr><td class="rank-top">35</td><td class="code">SZ002736</td><td>国信证券</td><td class="num">0.0774</td><td class="num">88.7%</td><td class="num">8.93</td><td class="num"><span class="down">-1.13%</span></td></tr>
+<tr><td class="rank-top">36</td><td class="code">SH600795</td><td>国电电力</td><td class="num">0.0772</td><td class="num">88.3%</td><td class="num">5.32</td><td class="num"><span class="down">-5.34%</span></td></tr>
+<tr><td class="rank-top">37</td><td class="code">SH601658</td><td>邮储银行</td><td class="num">0.0768</td><td class="num">88.0%</td><td class="num">5.55</td><td class="num"><span class="down">-1.74%</span></td></tr>
+<tr><td class="rank-top">38</td><td class="code">SH600900</td><td>长江电力</td><td class="num">0.0767</td><td class="num">87.7%</td><td class="num">30.67</td><td class="num"><span class="down">-0.03%</span></td></tr>
+<tr><td class="rank-top">39</td><td class="code">SH601600</td><td>中国铝业</td><td class="num">0.0766</td><td class="num">87.3%</td><td class="num">7.77</td><td class="num"><span class="down">-0.45%</span></td></tr>
+<tr><td class="rank-top">40</td><td class="code">SH600066</td><td>宇通客车</td><td class="num">0.0763</td><td class="num">87.0%</td><td class="num">31.95</td><td class="num"><span class="up">+1.27%</span></td></tr>
+<tr><td class="rank-top">41</td><td class="code">SZ002311</td><td>海大集团</td><td class="num">0.0756</td><td class="num">86.7%</td><td class="num">49.39</td><td class="num"><span class="down">-0.28%</span></td></tr>
+<tr><td class="rank-top">42</td><td class="code">SZ000100</td><td>TCL科技</td><td class="num">0.0754</td><td class="num">86.3%</td><td class="num">4.82</td><td class="num"><span class="up">+1.04%</span></td></tr>
+<tr><td class="rank-top">43</td><td class="code">SH600025</td><td>华能水电</td><td class="num">0.0744</td><td class="num">86.0%</td><td class="num">11.71</td><td class="num"><span class="up">+3.80%</span></td></tr>
+<tr><td class="rank-top">44</td><td class="code">SH600011</td><td>华能国际</td><td class="num">0.0743</td><td class="num">85.7%</td><td class="num">7.62</td><td class="num"><span class="down">-4.51%</span></td></tr>
+<tr><td class="rank-top">45</td><td class="code">SH600027</td><td>华电国际</td><td class="num">0.0732</td><td class="num">85.3%</td><td class="num">5.09</td><td class="num"><span class="down">-4.52%</span></td></tr>
+<tr><td class="rank-top">46</td><td class="code">SH601668</td><td>中国建筑</td><td class="num">0.0721</td><td class="num">85.0%</td><td class="num">4.79</td><td class="num"><span class="up">+1.43%</span></td></tr>
+<tr><td class="rank-top">47</td><td class="code">SH600886</td><td>国投电力</td><td class="num">0.0720</td><td class="num">84.7%</td><td class="num">15.93</td><td class="num"><span class="down">-1.42%</span></td></tr>
+<tr><td class="rank-top">48</td><td class="code">SH600674</td><td>川投能源</td><td class="num">0.0714</td><td class="num">84.3%</td><td class="num">18.88</td><td class="num"><span class="up">+1.07%</span></td></tr>
+<tr><td class="rank-top">49</td><td class="code">SH600309</td><td>万华化学</td><td class="num">0.0712</td><td class="num">84.0%</td><td class="num">69.70</td><td class="num"><span class="up">+1.09%</span></td></tr>
+<tr><td class="rank-top">50</td><td class="code">SZ000708</td><td>中信特钢</td><td class="num">0.0708</td><td class="num">83.7%</td><td class="num">12.61</td><td class="num"><span class="down">-3.52%</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="table-section bottom-section">
+    <h2>模型后 10 名（模型最不看好）</h2>
+    <p class="desc">以下为本次打分最低的 10 只股票（倒数第 10 名至倒数第 1 名），在 TopkDropout 策略中属于优先回避或调出观察区间。</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>排名</th>
+            <th>代码</th>
+            <th>名称</th>
+            <th class="num">模型分数</th>
+            <th class="num">分位</th>
+            <th class="num">最近收盘价</th>
+            <th class="num">近 20 日涨跌幅</th>
+          </tr>
+        </thead>
+        <tbody>
+<tr><td class="rank-bottom">291</td><td class="code">SZ301200</td><td>大族数控</td><td class="num">-0.0760</td><td class="num">3.3%</td><td class="num">138.44</td><td class="num"><span class="up">+9.04%</span></td></tr>
+<tr><td class="rank-bottom">292</td><td class="code">SH688783</td><td>西安奕材-U</td><td class="num">-0.0764</td><td class="num">3.0%</td><td class="num">15.17</td><td class="num"><span class="up">+2.29%</span></td></tr>
+<tr><td class="rank-bottom">293</td><td class="code">SH601633</td><td>长城汽车</td><td class="num">-0.0769</td><td class="num">2.7%</td><td class="num">12.37</td><td class="num"><span class="down">-6.28%</span></td></tr>
+<tr><td class="rank-bottom">294</td><td class="code">SZ000988</td><td>华工科技</td><td class="num">-0.0800</td><td class="num">2.3%</td><td class="num">69.35</td><td class="num"><span class="up">+4.10%</span></td></tr>
+<tr><td class="rank-bottom">295</td><td class="code">SH688012</td><td>中微公司</td><td class="num">-0.0812</td><td class="num">2.0%</td><td class="num">273.38</td><td class="num"><span class="up">+11.96%</span></td></tr>
+<tr><td class="rank-bottom">296</td><td class="code">SH601869</td><td>长飞光纤</td><td class="num">-0.0846</td><td class="num">1.7%</td><td class="num">254.50</td><td class="num"><span class="up">+15.06%</span></td></tr>
+<tr><td class="rank-bottom">297</td><td class="code">SZ002371</td><td>北方华创</td><td class="num">-0.0926</td><td class="num">1.3%</td><td class="num">555.51</td><td class="num"><span class="down">-3.23%</span></td></tr>
+<tr><td class="rank-bottom">298</td><td class="code">SH688498</td><td>源杰科技</td><td class="num">-0.0962</td><td class="num">1.0%</td><td class="num">816.00</td><td class="num"><span class="up">+35.82%</span></td></tr>
+<tr><td class="rank-bottom">299</td><td class="code">SZ300394</td><td>天孚通信</td><td class="num">-0.1180</td><td class="num">0.7%</td><td class="num">152.85</td><td class="num"><span class="up">+39.69%</span></td></tr>
+<tr><td class="rank-bottom">300</td><td class="code">SH688361</td><td>中科飞测</td><td class="num">-0.1230</td><td class="num">0.3%</td><td class="num">332.01</td><td class="num"><span class="up">+36.31%</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    完整 300 只打分明细已保存至同目录 picks_2026-12-16.csv ｜ 生成时间：2026-12-17 08:28:01
+  </footer>
+</main>
+</body>
+</html>
