@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>选股模型动画讲解</title>
+<meta name="claude:search" content="面向零基础读者的A股选股模型3D动画故事页：通过10幕交互式Three.js三维场景和大白话旁白，一步步讲透沪深300股票池、26年历史行情、Alpha158体检、标准化与排名赋分、LightGBM评委团打分、前50持仓、每日换5只、7年回测成绩以及升级方向与风险提示。支持上一步/下一步、自动播放、键盘方向键、拖拽旋转与深浅色主题，白底黑字配红色强调。">
+<style>
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#ffffff,#16191c);
+  --surface:light-dark(#f6f7f9,#1e2227);
+  --surface-2:light-dark(#eceff3,#272c33);
+  --stage-bg:light-dark(#fafbfc,#191d21);
+  --ink:light-dark(#111315,#eef1f4);
+  --ink-2:light-dark(#444c56,#a9b2bc);
+  --ink-3:light-dark(#6c7580,#828c98);
+  --border:light-dark(#e2e6ea,#2e343c);
+  --border-strong:light-dark(#c6cdd5,#434b56);
+  --accent:light-dark(#e8251a,#ff5247);
+  --accent-soft:light-dark(#fdf1f0,#2e1b1b);
+  --accent-border:light-dark(#f5c4c1,#6b2b28);
+  --shadow:light-dark(0 2px 10px rgba(17,19,21,.06),0 4px 16px rgba(0,0,0,.34));
+  --font-sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",system-ui,-apple-system,sans-serif;
+  --font-mono:"Cascadia Code","JetBrains Mono",Consolas,Menlo,monospace;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font-sans);font-size:15px;line-height:1.65;overflow-x:clip;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;display:flex;flex-direction:column}
+.topbar{border-top:3px solid var(--accent);border-bottom:1px solid var(--border);background:var(--bg);position:sticky;top:0;z-index:20}
+.topbar-inner{max-width:1040px;margin:0 auto;padding:8px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{display:flex;align-items:center;gap:8px;min-width:0}
+.brand-dot{width:9px;height:9px;border-radius:50%;background:var(--accent);flex-shrink:0}
+.brand h1{margin:0;font-size:15px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.step-badge{font-family:var(--font-mono);font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-border);flex-shrink:0;font-variant-numeric:tabular-nums}
+.top-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.drag-hint{font-size:12px;color:var(--ink-3);white-space:nowrap}
+.theme-btn{border:1px solid var(--border);background:var(--surface);color:var(--ink-2);font:600 12px/1 var(--font-sans);min-height:34px;padding:4px 10px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.theme-btn:hover,.theme-btn:focus-visible{border-color:var(--border-strong);color:var(--ink);outline:none}
+main{width:100%;max-width:1040px;margin:0 auto;padding:12px 14px 22px;flex:1;display:flex;flex-direction:column;gap:12px}
+.stage-wrap{position:relative;width:100%;height:clamp(270px,50vh,470px);border-radius:14px;border:1px solid var(--border);background:var(--stage-bg);overflow:hidden;box-shadow:var(--shadow)}
+#sceneCanvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+#sceneCanvas:active{cursor:grabbing}
+.hud-top,.hud-bottom{position:absolute;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;z-index:4}
+.hud-top{top:10px;align-items:flex-start}
+.hud-bottom{bottom:10px;align-items:flex-end}
+.hud-title-box,.hud-kpi{background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-radius:10px;padding:6px 11px}
+.hud-title-box{border:1px solid var(--border);max-width:62%}
+.hud-kpi{border:1px solid var(--accent-border);text-align:right;flex-shrink:0;max-width:44%}
+.hud-kicker{font-family:var(--font-mono);font-size:11px;font-weight:700;color:var(--accent);line-height:1.25}
+.hud-title{font-size:clamp(14px,2.4vw,17px);font-weight:800;color:var(--ink);line-height:1.3;margin-top:2px}
+.hud-kpi-val{font-family:var(--font-mono);font-size:clamp(14px,2.6vw,20px);font-weight:800;color:var(--accent);line-height:1.2;font-variant-numeric:tabular-nums}
+.hud-kpi-sub{font-size:11px;color:var(--ink-2);line-height:1.3;margin-top:2px}
+.hud-legend{display:flex;flex-wrap:wrap;gap:6px}
+.legend-chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;color:var(--ink-2);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(6px);border:1px solid var(--border);padding:3px 8px;border-radius:999px}
+.swatch{width:8px;height:8px;border-radius:2px;display:inline-block;flex-shrink:0}
+.reset-cam-btn{pointer-events:auto;border:1px solid var(--border);background:color-mix(in srgb,var(--bg) 90%,transparent);color:var(--ink-2);font:600 11.5px/1 var(--font-sans);padding:6px 10px;border-radius:999px;cursor:pointer}
+.reset-cam-btn:hover{border-color:var(--accent);color:var(--accent)}
+.reset-cam-btn[hidden],.fallback-view[hidden]{display:none}
+.fallback-view{position:absolute;inset:0;z-index:6;background:var(--surface);padding:18px 16px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:10px;overflow-y:auto}
+.fallback-badge{font-size:12px;font-weight:700;color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent-border);padding:3px 10px;border-radius:999px}
+.fallback-big{font-family:var(--font-mono);font-size:clamp(22px,5vw,34px);font-weight:800;color:var(--accent);line-height:1.2}
+.fallback-visual{max-width:560px;font-size:14px;color:var(--ink-2);margin:0}
+.fallback-note{font-size:12px;color:var(--ink-3);margin:4px 0 0}
+.story-card{border:1px solid var(--border);border-radius:14px;background:var(--bg);padding:14px 16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px}
+.story-meta{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.dots{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.dot-btn{width:22px;height:22px;padding:0;border:none;background:transparent;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;border-radius:999px}
+.dot-btn::before{content:"";width:8px;height:8px;border-radius:999px;background:var(--border-strong);transition:width .22s,background .22s}
+.dot-btn.done::before{background:color-mix(in srgb,var(--accent) 45%,var(--border-strong))}
+.dot-btn.active{width:30px}
+.dot-btn.active::before{width:22px;background:var(--accent)}
+.dot-btn:focus-visible,.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.fact-tag{font-size:12px;font-weight:700;color:var(--ink-2);background:var(--surface);border:1px solid var(--border);padding:3px 10px;border-radius:999px;font-variant-numeric:tabular-nums}
+.fact-tag strong,.narration-body strong{color:var(--accent);font-weight:700}
+.narration-body{margin:0;font-size:clamp(14.5px,2vw,16px);line-height:1.72;color:var(--ink);min-height:4.6em}
+.controls{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid var(--border)}
+.ctrl-group{display:flex;align-items:center;gap:8px;flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;padding:0 16px;border-radius:10px;border:1px solid var(--border-strong);background:var(--surface);color:var(--ink);font:700 14px/1 var(--font-sans);cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,transform .1s}
+.btn:hover:not(:disabled){border-color:var(--ink);background:var(--surface-2)}
+.btn:active:not(:disabled){transform:scale(.98)}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-primary:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 88%,#000);border-color:color-mix(in srgb,var(--accent) 88%,#000)}
+.btn-play.playing{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.kbd-hint,.footnote{font-size:12px;color:var(--ink-3)}
+.kbd-hint{white-space:nowrap}
+.footnote{text-align:center;margin:0}
+@media (max-width:640px){
+  .topbar-inner{padding:7px 10px}
+  .drag-hint,.kbd-hint{display:none}
+  main{padding:8px 10px 18px;gap:10px}
+  .stage-wrap{height:clamp(250px,44vh,360px);border-radius:12px}
+  .hud-title-box{padding:5px 8px;max-width:58%}
+  .hud-kpi{padding:5px 8px;max-width:40%}
+  .hud-title{font-size:13.5px}
+  .hud-kpi-val{font-size:14px}
+  .hud-kpi-sub{font-size:10.5px}
+  .story-card{padding:12px;gap:10px}
+  .narration-body{min-height:5.2em;font-size:14.5px}
+  .ctrl-group{width:100%;justify-content:space-between}
+  .btn{flex:1;padding:0 8px;font-size:13.5px}
+  .legend-chip{font-size:10.5px;padding:2px 6px}
+  .dot-btn{width:20px;height:22px}
+  .dot-btn.active{width:26px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <h1>选股模型动画讲解</h1>
+      <span class="step-badge" id="stepBadge">01 / 10</span>
+    </div>
+    <div class="top-actions">
+      <span class="drag-hint">拖拽画面可旋转视角</span>
+      <button type="button" class="theme-btn" id="themeBtn" aria-label="切换浅色或夜间模式">外观：自动</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="stage-wrap" id="stageWrap" aria-label="3D 选股模型动画舞台">
+    <div class="hud-top">
+      <div class="hud-title-box">
+        <div class="hud-kicker" id="hudKicker">第 1 幕 · 开场</div>
+        <div class="hud-title" id="hudTitle">每天给 300 只股票排个队</div>
+      </div>
+      <div class="hud-kpi">
+        <div class="hud-kpi-val" id="hudKpiVal">300 只</div>
+        <div class="hud-kpi-sub" id="hudKpiSub">沪深 300 动态成分股</div>
+      </div>
+    </div>
+
+    <canvas id="sceneCanvas" aria-hidden="true"></canvas>
+
+    <div class="fallback-view" id="fallbackView" hidden>
+      <span class="fallback-badge" id="fbBadge">第 1 幕 · 纯文字模式</span>
+      <div class="fallback-big" id="fbBig">300 只</div>
+      <p class="fallback-visual" id="fbVisual">画面意象：300 个代表沪深 300 股票的小方块漂浮在空中，等待收盘后统一排队。</p>
+      <p class="fallback-note" id="fbNote">3D 引擎未加载或当前设备不支持 WebGL，已自动切换为纯文字故事模式，底部按钮可正常翻页。</p>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="hud-legend" id="hudLegend">
+        <span class="legend-chip"><span class="swatch" style="background:#7a8696"></span>沪深 300 候选股（300 只）</span>
+      </div>
+      <button type="button" class="reset-cam-btn" id="resetCamBtn" hidden>重置视角</button>
+    </div>
+  </section>
+
+  <section class="story-card" aria-live="polite">
+    <div class="story-meta">
+      <div class="dots" id="dotsBar" role="tablist" aria-label="选择故事幕次"></div>
+      <span class="fact-tag" id="factTag">选股范围：<strong>每日 298–300 只</strong></span>
+    </div>
+
+    <p class="narration-body" id="narrationText">
+      每天下午三点 A 股收盘后，选股模型就要开工了。眼前漂浮的 <strong>300 个小方块</strong>，代表<strong>沪深 300</strong>（A 股规模最大、最活跃的 300 家公司）。模型要做的事很简单：每天收盘后，给这 300 只股票排个队，看看谁比同行更有可能跑在前面。
+    </p>
+
+    <div class="controls">
+      <div class="ctrl-group">
+        <button type="button" class="btn" id="prevBtn" disabled>← 上一步</button>
+        <button type="button" class="btn btn-play" id="playBtn" aria-pressed="false">▶ 自动播放</button>
+        <button type="button" class="btn btn-primary" id="nextBtn">下一步 →</button>
+      </div>
+      <span class="kbd-hint">← / → 切幕 · 空格 播放</span>
+    </div>
+  </section>
+
+  <p class="footnote">数据事实严格核对自本模型架构审计记录（截至 2026-12-16）· 仅供理解原理，不构成投资建议</p>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  // ==================== 10 幕故事配置（事实严格核对自 model_architecture.html） ====================
+  var SCENES = [
+    {
+      kicker: "第 1 幕 · 开场", title: "每天给 300 只股票排个队",
+      kpiVal: "300 只", kpiSub: "沪深 300 动态成分股",
+      fact: "选股范围：<strong>每日 298–300 只</strong>",
+      text: "每天下午三点 A 股收盘后，选股模型就要开工了。眼前漂浮的 <strong>300 个小方块</strong>，代表<strong>沪深 300</strong>（A 股规模最大、最活跃的 300 家公司）。模型要做的事很简单：每天收盘后，给这 300 只股票排个队，看看谁比同行更有可能跑在前面。",
+      visualDesc: "画面意象：300 个代表沪深 300 股票的小方块漂浮在空中，等待收盘后统一排队。",
+      legend: [["#7a8696", "沪深 300 候选股（300 只）"]],
+      cam: { pos: [0, 3.8, 12.6], look: [0, 0.2, 0] }
+    },
+    {
+      kicker: "第 2 幕 · 食材（历史数据）", title: "26 年行情，连退市股也留着",
+      kpiVal: "26 年", kpiSub: "6,532 天 · 含 70 已退市股",
+      fact: "数据跨度：<strong>2000–2026（累计 975 股）</strong>",
+      text: "好厨子先看食材，模型靠过去 <strong>26 年（6,532 个交易日）</strong> 的历史行情学经验。历史累计收进过 975 家公司，连 <strong>70 只已经退市的老股票</strong> 也原样留着。为什么要留退市股？防止<strong>幸存者偏差</strong>——也就是只看今天活下来的赢家算账，把历史成绩吹得虚高。",
+      visualDesc: "画面意象：每个方块下方长出滚动的红绿 K 线柱，2000 到 2026 年时间流淌，半透明灰块代表完整保留的 70 只已退市股票。",
+      legend: [["#e8251a", "上涨 K 线"], ["#1d9b6c", "下跌 K 线"], ["#9aa3ae", "保留的已退市股（防幸存者偏差）"]],
+      cam: { pos: [0, 4.4, 12.2], look: [0, 0.1, 0] }
+    },
+    {
+      kicker: "第 3 幕 · 体检（Alpha158）", title: "像做 158 项全套量价体检",
+      kpiVal: "158 项", kpiSub: "Alpha158 量价体检指标",
+      fact: "观察窗口：<strong>5 / 10 / 20 / 30 / 60 交易日</strong>",
+      text: "光看“今天股价 20 块”看不出好坏，得做全套体检。<strong>Alpha158</strong>（一套现成的量价指标库）像一道扫描光门，自动算出每只股票的 <strong>158 项指标</strong>——比如近 5 天涨速、近 60 天高低点位置、放量还是缩量。全部只用打分日之前的数据，绝不偷看未来。",
+      visualDesc: "画面意象：一道红色扫描光门横扫 300 个方块，扫过的股票周围亮起一圈代表 158 项指标的发光微粒。",
+      legend: [["#e8251a", "Alpha158 扫描光门"], ["#f59e0b", "亮起的 158 项量价指标微粒"]],
+      cam: { pos: [0, 5.4, 11.4], look: [0, 0.1, 0] }
+    },
+    {
+      kicker: "第 4 幕 · 统一尺子（标准化与赋分）", title: "压成同一把尺子，按当天排名打分",
+      kpiVal: "0.036 → 0.003", kpiSub: "删掉排名赋分，有效度掉 12 倍",
+      fact: "最大踩坑教训：<strong>CSRankNorm 救回 12 倍效果</strong>",
+      text: "指标单位五花八门，先用<strong>标准化</strong>把大小参差的柱子压成同一把尺子。更关键的是把训练答案按<strong>当天排名打分（CSRankNorm）</strong>——像高考按全省排名赋分，不管大盘卷子难不难，只比谁更强。这是项目踩过的最大坑：删掉它，选股有效度 RankIC 直接从 <strong>0.036 掉到 0.003</strong>。",
+      visualDesc: "画面意象：左边参差不齐的杂乱高柱被一把透明红尺压齐，右边股票按当天相对名次整齐排成平滑阶梯。",
+      legend: [["#6b7788", "压齐到同一尺子的特征"], ["#e8251a", "按当天全省排名赋分"]],
+      cam: { pos: [0.4, 4.1, 12.2], look: [0, 0.4, 0] }
+    },
+    {
+      kicker: "第 5 幕 · 评委团（LightGBM）", title: "一百多位谨慎评委接力打分",
+      kpiVal: "约 120 棵树", kpiSub: "每棵只问 4 层“是/否”问题",
+      fact: "训练节奏：<strong>7 年学习 + 1 年模拟考（早停 50 轮）</strong>",
+      text: "模型的大脑叫 <strong>LightGBM</strong>（一种接力决策树算法）。它不信一位爱走极端的“算命大师”，而是派约 <strong>120 棵小树</strong> 接力打分：每棵树最多只问 <strong>4 层问题</strong> 防止死记硬背，后一棵专门修正前一棵犯的错，最后把所有评委的微调分数加起来。",
+      visualDesc: "画面意象：前景是一棵 4 层分叉的决策树，周围约 120 棵小树依次长起，红光接力修正误差。",
+      legend: [["#e8251a", "前景 4 层决策树与纠错接力"], ["#2d8a68", "约 120 位评委小树林"]],
+      cam: { pos: [0, 4.4, 12.4], look: [0, 0.8, 0] }
+    },
+    {
+      kicker: "第 6 幕 · 打分", title: "越红越高，代表比同行更可能强",
+      kpiVal: "相对强弱分", kpiSub: "不是预测涨多少，只比谁排前面",
+      fact: "打分口径：<strong>300 股横向比高低</strong>",
+      text: "评委团打完分，每个方块升到对应分数的高度，颜色从冷蓝过渡到暖红。一定要记清：<strong>分高不代表模型猜它明天暴涨</strong>，只说明它比同一天的同行更有可能跑在前面——大盘普跌时，高分股也可能只是“跌得比别人少”。",
+      visualDesc: "画面意象：300 个方块按分数高低错落升起，形成从冷蓝（低分）到暖红（高分）的三维地形起伏。",
+      legend: [["#3b82f6", "低分（相对偏弱）"], ["#94a3b8", "中游"], ["#e8251a", "高分（相对更可能强）"]],
+      cam: { pos: [3.0, 5.1, 11.4], look: [0, 0.5, 0] }
+    },
+    {
+      kicker: "第 7 幕 · 排队 + 选 50", title: "买一篮子分散风险，不押单只",
+      kpiVal: "前 50 只", kpiSub: "进持仓篮子 · 后 10 只变灰回避",
+      fact: "组合原则：<strong>等权分散 · 切忌只买第 1 名</strong>",
+      text: "把 300 只股票按分数从高到低排成一条长队。排在<strong>前 50 名</strong>的方块被吸进左侧的持仓篮子，每只平摊一份资金；排在<strong>最后 10 名</strong>的变灰回避。单只股票容易受突发消息冲击，买一篮子 50 只才能把微弱胜率稳稳兑现。",
+      visualDesc: "画面意象：300 只股票排成一条长队，队首 50 只红块飞入透明红框持仓篮子，队尾 10 只沉暗变灰。",
+      legend: [["#e8251a", "前 50 进持仓篮子"], ["#94a3b8", "中间观察区"], ["#525866", "后 10 回避"]],
+      cam: { pos: [0.4, 4.6, 12.8], look: [0, 0.3, 0] }
+    },
+    {
+      kicker: "第 8 幕 · 每天换 5 只", title: "温和末位淘汰，少换省手续费",
+      kpiVal: "每天换 5 只", kpiSub: "买 0.05% · 卖 0.15%（含印花税）",
+      fact: "策略规则：<strong>Top50 每天限换 5 只（日均换手 20.2%）</strong>",
+      text: "榜单天天变，但模型不会把 50 只全推倒重买，而是实行<strong>温和末位淘汰</strong>：每天最多让篮子里掉队最靠后的 <strong>5 只</strong> 飞出卖出，再把队伍前排的 <strong>5 只</strong> 飞入补位。A 股买要扣 <strong>0.05%</strong>、卖含印花税要扣 <strong>0.15%</strong>，少折腾就能省下真金白银的手续费。",
+      visualDesc: "画面意象：持仓篮子中末位 5 只橙块划弧飞出（卖 0.15%），队伍前排 5 只红块划弧飞入补位（买 0.05%）。",
+      legend: [["#e8251a", "新买入 5 只（费率 0.05%）"], ["#f59e0b", "末位卖出 5 只（费率 0.15%）"]],
+      cam: { pos: [0, 3.8, 10.6], look: [0, 0.5, 0] }
+    },
+    {
+      kicker: "第 9 幕 · 历史成绩单", title: "7 年全正，但约 42% 的日子也会亏",
+      kpiVal: "7 年全正", kpiSub: "均值 0.0391 · 2026 组合 −5.4% vs 沪深300 −13.7%",
+      fact: "单日波动：<strong>约 42% 的日子 RankIC 为负</strong>",
+      text: "2020–2026 逐年闭卷考，<strong>RankIC</strong>（衡量排在前面的股票是不是真的涨得更好，大于 0 说明有效）<strong>7 年全正</strong>，均值 <strong>0.0391</strong>；2026 年大盘跌 <strong>−13.7%</strong> 时组合为 <strong>−5.4%</strong>。但<strong>一天说明不了什么</strong>：约 <strong>42%</strong> 的日子是负的，就像好投手也会丢分，看的是长期。",
+      visualDesc: "画面意象：左侧 2020–2026 七根正向 3D 柱子全部高过零线（均值 0.0391），右侧对比 2026 年组合 −5.4% 与沪深 300 −13.7%。",
+      legend: [["#e8251a", "7 年逐年 RankIC（全正）& 2026 组合 −5.4%"], ["#6b7788", "2026 沪深 300 基准 −13.7%"]],
+      cam: { pos: [0.2, 3.5, 13.0], look: [0.3, 0.6, 0] }
+    },
+    {
+      kicker: "第 10 幕 · 正在升级 + 风险提示", title: "看天气换打法 · 先模拟盘再上阵",
+      kpiVal: "158 → 178 项", kpiSub: "情绪 & 明日复盘实验中 · 回测 ≠ 实盘",
+      fact: "风险底线：<strong>不构成投资建议 · 务必先模拟盘</strong>",
+      text: "模型还在升级两件事：一是新增 <strong>20 项市场情绪指标</strong>，学会<strong>看天气换打法</strong>（过热防追高、恐慌偏防守）；二是把预测前移一天，实现<strong>昨天预测今天、今天收盘复盘</strong>（均在实验中）。切记：<strong>历史回测不等于实盘</strong>，跑赢大盘也不等于赚钱，不构成投资建议，请先用模拟盘观察。",
+      visualDesc: "画面意象：冷暖天气双环（情绪开关）与“昨预测→今复盘”时钟环绕模型，前方立着红色风险提示盾牌。",
+      legend: [["#f59e0b", "市场情绪（+20 天气开关）"], ["#3b82f6", "昨预测 → 今收盘复盘"], ["#e8251a", "风险提示：先模拟盘"]],
+      cam: { pos: [0, 3.6, 11.6], look: [0, 0.55, 0] }
+    }
+  ];
+
+  // ==================== 状态与 DOM 绑定 ====================
+  var $ = function (id) { return document.getElementById(id); };
+  var state = {
+    idx: 0, playing: false, playTimer: null, webgl: false, isDark: false, themeMode: "auto",
+    rm: !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches),
+    st: 0, tt: 0, yaw: 0, pitch: 0, yawT: 0, pitchT: 0, camPos: null, camLook: null
+  };
+  var elBadge = $("stepBadge"), elKicker = $("hudKicker"), elTitle = $("hudTitle"),
+      elKpiVal = $("hudKpiVal"), elKpiSub = $("hudKpiSub"), elLegend = $("hudLegend"),
+      elFact = $("factTag"), elNarr = $("narrationText"), elDots = $("dotsBar"),
+      elPrev = $("prevBtn"), elNext = $("nextBtn"), elPlay = $("playBtn"),
+      elTheme = $("themeBtn"), elResetCam = $("resetCamBtn"), elStage = $("stageWrap"),
+      elCanvas = $("sceneCanvas"), elFallback = $("fallbackView");
+
+  var dotBtns = SCENES.map(function (s, i) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "dot-btn" + (i ? "" : " active");
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-label", "跳到第 " + (i + 1) + " 幕：" + s.title);
+    b.title = (i + 1) + ". " + s.title;
+    b.onclick = function () { stopPlay(); goTo(i); };
+    elDots.appendChild(b);
+    return b;
+  });
+
+  // ==================== 深浅色主题同步 ====================
+  var darkMql = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  var themes = [["auto", "外观：自动"], ["light", "外观：浅色"], ["dark", "外观：夜间"]];
+  function isDarkNow() {
+    var a = document.documentElement.getAttribute("data-theme");
+    return a === "dark" ? true : (a === "light" ? false : !!(darkMql && darkMql.matches));
+  }
+  function setTheme(mode) {
+    state.themeMode = mode;
+    if (mode === "light" || mode === "dark") document.documentElement.setAttribute("data-theme", mode);
+    else document.documentElement.removeAttribute("data-theme");
+    for (var i = 0; i < themes.length; i++) if (themes[i][0] === mode) elTheme.textContent = themes[i][1];
+    syncTheme3D();
+  }
+  (function () {
+    var a = document.documentElement.getAttribute("data-theme");
+    if (a === "light" || a === "dark") return setTheme(a);
+    try { var sv = localStorage.getItem("quant_story3d_theme"); if (sv === "light" || sv === "dark") return setTheme(sv); } catch (e) {}
+    setTheme("auto");
+  })();
+  elTheme.onclick = function () {
+    var cur = 0;
+    for (var i = 0; i < themes.length; i++) if (themes[i][0] === state.themeMode) cur = i;
+    var nxt = themes[(cur + 1) % 3][0];
+    setTheme(nxt);
+    try { localStorage.setItem("quant_story3d_theme", nxt); } catch (e) {}
+  };
+  if (darkMql && darkMql.addEventListener) darkMql.addEventListener("change", syncTheme3D);
+  if (window.MutationObserver) new MutationObserver(syncTheme3D).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  var rmMql = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  if (rmMql && rmMql.addEventListener) rmMql.addEventListener("change", function (e) { state.rm = e.matches; if (state.rm) stopPlay(); renderReduced(); });
+
+  // ==================== 翻幕与控制 ====================
+  function updateUI(i) {
+    var s = SCENES[i];
+    elBadge.textContent = (i < 9 ? "0" : "") + (i + 1) + " / " + SCENES.length;
+    elKicker.textContent = s.kicker; elTitle.textContent = s.title;
+    elKpiVal.textContent = s.kpiVal; elKpiSub.textContent = s.kpiSub;
+    elFact.innerHTML = s.fact; elNarr.innerHTML = s.text;
+    elLegend.innerHTML = s.legend.map(function (it) {
+      return '<span class="legend-chip"><span class="swatch" style="background:' + it[0] + '"></span>' + it[1] + "</span>";
+    }).join("");
+    elPrev.disabled = (i === 0);
+    elNext.textContent = (i === SCENES.length - 1) ? "重看第 1 幕 ↺" : "下一步 →";
+    dotBtns.forEach(function (b, d) {
+      b.className = "dot-btn" + (d === i ? " active" : (d < i ? " done" : ""));
+      b.setAttribute("aria-selected", d === i ? "true" : "false");
+    });
+    $("fbBadge").textContent = s.kicker + " · 纯文字模式";
+    $("fbBig").textContent = s.kpiVal;
+    $("fbVisual").textContent = s.visualDesc;
+  }
+  function goTo(i) {
+    state.idx = (i < 0 ? 0 : (i >= SCENES.length ? 0 : i));
+    state.st = state.rm ? 99 : 0;
+    state.yawT = state.pitchT = 0;
+    elResetCam.hidden = true;
+    updateUI(state.idx);
+    if (state.webgl) { enterScene(state.idx); renderReduced(); }
+  }
+  function stopPlay() {
+    state.playing = false;
+    if (state.playTimer) { clearInterval(state.playTimer); state.playTimer = null; }
+    elPlay.textContent = "▶ 自动播放";
+    elPlay.classList.remove("playing");
+    elPlay.setAttribute("aria-pressed", "false");
+  }
+  function togglePlay() {
+    if (state.playing) return stopPlay();
+    if (state.idx === SCENES.length - 1) goTo(0);
+    state.playing = true;
+    elPlay.textContent = "⏸ 暂停播放";
+    elPlay.classList.add("playing");
+    elPlay.setAttribute("aria-pressed", "true");
+    state.playTimer = setInterval(function () {
+      if (state.idx >= SCENES.length - 1) stopPlay(); else goTo(state.idx + 1);
+    }, 6200);
+  }
+  elPrev.onclick = function () { stopPlay(); goTo(state.idx - 1); };
+  elNext.onclick = function () { stopPlay(); goTo(state.idx === SCENES.length - 1 ? 0 : state.idx + 1); };
+  elPlay.onclick = togglePlay;
+  document.addEventListener("keydown", function (ev) {
+    if (ev.target && /INPUT|TEXTAREA/.test(ev.target.tagName)) return;
+    if (ev.key === "ArrowRight") { ev.preventDefault(); stopPlay(); if (state.idx < SCENES.length - 1) goTo(state.idx + 1); }
+    else if (ev.key === "ArrowLeft") { ev.preventDefault(); stopPlay(); if (state.idx > 0) goTo(state.idx - 1); }
+    else if (ev.key === " " && !(document.activeElement && document.activeElement.tagName === "BUTTON")) { ev.preventDefault(); togglePlay(); }
+  });
+
+  // ==================== 纯文字回退（Three.js 或 WebGL 失败不白屏） ====================
+  function showFallback(msg) {
+    state.webgl = false;
+    elFallback.hidden = false;
+    elCanvas.style.display = "none";
+    if (msg) $("fbNote").textContent = msg;
+    updateUI(state.idx);
+  }
+  if (typeof window.THREE === "undefined") {
+    showFallback("未连接到 3D 脚本库，已自动切换为纯文字故事模式，底部按钮仍可逐幕浏览。");
+    return;
+  }
+
+  // ==================== Three.js r128 场景初始化 ====================
+  var T = window.THREE, renderer, scene, camera, world, floorGrid, hemi;
+  try {
+    renderer = new T.WebGLRenderer({ canvas: elCanvas, antialias: true, alpha: false, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  } catch (e) {
+    showFallback("当前浏览器暂不支持 WebGL 3D 渲染，已自动切换为纯文字故事模式。");
+    return;
+  }
+  state.webgl = true;
+  scene = new T.Scene();
+  camera = new T.PerspectiveCamera(42, 16 / 9, 0.1, 100);
+  state.camPos = new T.Vector3(0, 3.8, 12.6);
+  state.camLook = new T.Vector3(0, 0.2, 0);
+  camera.position.copy(state.camPos);
+  camera.lookAt(state.camLook);
+
+  hemi = new T.HemisphereLight(0xffffff, 0xb8c2cc, 0.88);
+  scene.add(hemi);
+  var dir = new T.DirectionalLight(0xffffff, 0.85); dir.position.set(7, 12, 9); scene.add(dir);
+  var rim = new T.DirectionalLight(0xe8251a, 0.22); rim.position.set(-8, 4, -6); scene.add(rim);
+
+  world = new T.Group();
+  scene.add(world);
+  floorGrid = new T.GridHelper(22, 22, 0xd4dbe3, 0xe8edf2);
+  floorGrid.position.y = -2.35;
+  world.add(floorGrid);
+
+  // 工具函数与自适应主题 Canvas 标签
+  function seeded(n) { var x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function smooth(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+
+  var spriteRedraws = [];
+  function makeTag(text, sub, o) {
+    o = o || {};
+    var w = o.w || 320, h = o.h || (sub ? 112 : 76);
+    var cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    var ctx = cv.getContext("2d"), tex = new T.CanvasTexture(cv);
+    tex.minFilter = T.LinearFilter;
+    function draw(dark) {
+      ctx.clearRect(0, 0, w, h);
+      var r = 18;
+      ctx.fillStyle = o.accent ? (dark ? "rgba(56,24,24,.92)" : "rgba(253,241,240,.96)") : (dark ? "rgba(30,34,39,.90)" : "rgba(255,255,255,.94)");
+      ctx.strokeStyle = o.accent ? (dark ? "#ff5247" : "#e8251a") : (dark ? "#434b56" : "#cfd6de");
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(r + 4, 4); ctx.lineTo(w - r - 4, 4); ctx.quadraticCurveTo(w - 4, 4, w - 4, r + 4);
+      ctx.lineTo(w - 4, h - r - 4); ctx.quadraticCurveTo(w - 4, h - 4, w - r - 4, h - 4);
+      ctx.lineTo(r + 4, h - 4); ctx.quadraticCurveTo(4, h - 4, 4, h - r - 4);
+      ctx.lineTo(4, r + 4); ctx.quadraticCurveTo(4, 4, r + 4, 4); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillStyle = o.accent ? (dark ? "#ff6b62" : "#d41e14") : (dark ? "#eef1f4" : "#111315");
+      ctx.font = "800 " + (o.fs || 32) + "px 'PingFang SC','Microsoft YaHei',sans-serif";
+      ctx.fillText(text, w / 2, sub ? h * 0.37 : h * 0.52);
+      if (sub) {
+        ctx.fillStyle = dark ? "#a9b2bc" : "#525b66";
+        ctx.font = "600 " + (o.ss || 22) + "px 'PingFang SC','Microsoft YaHei',sans-serif";
+        ctx.fillText(sub, w / 2, h * 0.74);
+      }
+      tex.needsUpdate = true;
+    }
+    draw(isDarkNow());
+    spriteRedraws.push(draw);
+    var sp = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+    var sc = o.sc || 2.1;
+    sp.scale.set(sc, sc * (h / w), 1);
+    return sp;
+  }
+
+  // ==================== 共享 InstancedMesh：300 只股票方块 ====================
+  var N = 300, dummy = new T.Object3D(), tmpCol = new T.Color();
+  var stockMesh = new T.InstancedMesh(new T.BoxGeometry(0.32, 0.32, 0.32), new T.MeshStandardMaterial({ roughness: 0.38, metalness: 0.08 }), N);
+  world.add(stockMesh);
+
+  var stocks = [];
+  for (var i = 0; i < N; i++) {
+    stocks.push({
+      score: (seeded(i * 3 + 1) - 0.5) * 2, rank: 0, isDelisted: i >= 274,
+      phi: Math.acos(1 - 2 * (i + 0.5) / N), theta: Math.PI * (1 + Math.sqrt(5)) * i,
+      rad: 2.3 + seeded(i * 7 + 2) * 2.1, phase: seeded(i * 11 + 5) * 6.283,
+      wildH: 0.3 + Math.pow(seeded(i * 13 + 3), 2.4) * 5.2,
+      px: 0, py: 0, pz: 0, sx: 1, sy: 1, sz: 1, rx: 0, ry: 0, cr: 0.5, cg: 0.55, cb: 0.62
+    });
+    stockMesh.setMatrixAt(i, dummy.matrix);
+    stockMesh.setColorAt(i, tmpCol.setRGB(0.5, 0.55, 0.62));
+  }
+  stocks.slice().sort(function (a, b) { return b.score - a.score; }).forEach(function (s, r) { s.rank = r; });
+  stockMesh.instanceMatrix.needsUpdate = stockMesh.instanceColor.needsUpdate = true;
+
+  // ==================== 各幕专属 3D 道具组 ====================
+  var P = {};
+
+  // 幕 1：开场轨道环
+  P.s0 = new T.Group();
+  var rMat0 = new T.MeshBasicMaterial({ color: 0x9aa4b2, transparent: true, opacity: 0.25 });
+  var ringA = new T.Mesh(new T.TorusGeometry(4.3, 0.018, 8, 96), rMat0); ringA.rotation.x = Math.PI / 2;
+  var ringB = new T.Mesh(new T.TorusGeometry(3.2, 0.014, 8, 80), rMat0); ringB.rotation.set(Math.PI / 2.3, 0, 0.28);
+  P.s0.add(ringA, ringB); world.add(P.s0);
+
+  // 幕 2：180 根滚动 K 线柱 + 年份标牌
+  P.s1 = new T.Group();
+  var NK = 180, kMesh = new T.InstancedMesh(new T.BoxGeometry(0.16, 1, 0.16), new T.MeshStandardMaterial({ roughness: 0.45 }), NK), kData = [];
+  for (var ki = 0; ki < NK; ki++) {
+    var up = seeded(ki * 5 + 9) > 0.46;
+    kData.push({ lane: ki % 6, x0: -6.5 + Math.floor(ki / 6) * 0.45, h: 0.35 + seeded(ki * 17 + 4) * 1.45 });
+    kMesh.setMatrixAt(ki, dummy.matrix); kMesh.setColorAt(ki, tmpCol.setHex(up ? 0xe8251a : 0x1d9b6c));
+  }
+  kMesh.instanceMatrix.needsUpdate = kMesh.instanceColor.needsUpdate = true;
+  P.s1.add(kMesh);
+  ["2000", "2008", "2016", "2026"].forEach(function (yr, idx) {
+    var sp = makeTag(yr, null, { w: 160, h: 64, fs: 30, sc: 1.15, accent: yr === "2026" });
+    sp.position.set(-4.8 + idx * 3.2, -1.95, 2.7); P.s1.add(sp);
+  });
+  var spDel = makeTag("含 70 只已退市股", "防幸存者偏差", { w: 310, h: 100, fs: 28, ss: 20, sc: 2.35 });
+  spDel.position.set(3.5, 2.45, 0); P.s1.add(spDel); world.add(P.s1);
+
+  // 幕 3：Alpha158 扫描光门 + 158 指标粒子
+  P.s2 = new T.Group();
+  var gate = new T.Group();
+  var gPlane = new T.Mesh(new T.PlaneGeometry(6.4, 3.6), new T.MeshBasicMaterial({ color: 0xe8251a, transparent: true, opacity: 0.2, side: T.DoubleSide }));
+  gPlane.rotation.y = Math.PI / 2; gate.add(gPlane);
+  var gBarM = new T.MeshBasicMaterial({ color: 0xe8251a });
+  [[0, 1.8, 0, 0.09, 0.09, 6.4], [0, -1.75, 0, 0.09, 0.09, 6.4], [0, 0, -3.2, 0.09, 3.6, 0.09], [0, 0, 3.2, 0.09, 3.6, 0.09]].forEach(function (b) {
+    var m = new T.Mesh(new T.BoxGeometry(b[3], b[4], b[5]), gBarM); m.position.set(b[0], b[1], b[2]); gate.add(m);
+  });
+  P.s2.add(gate);
+  var NP = 900, ptPos = new Float32Array(NP * 3), ptCol = new Float32Array(NP * 3), ptMeta = [];
+  for (var pi = 0; pi < NP; pi++) {
+    ptMeta.push({ host: pi % N, ang: seeded(pi * 3 + 7) * 6.283, rad: 0.24 + seeded(pi * 5 + 1) * 0.22, yOff: (seeded(pi * 9) - 0.5) * 0.32 });
+  }
+  var ptGeo = new T.BufferGeometry();
+  ptGeo.setAttribute("position", new T.BufferAttribute(ptPos, 3));
+  ptGeo.setAttribute("color", new T.BufferAttribute(ptCol, 3));
+  P.s2.add(new T.Points(ptGeo, new T.PointsMaterial({ size: 0.11, vertexColors: true, transparent: true, opacity: 0.92 })));
+  var spScan = makeTag("Alpha158 扫描", "每股 158 项量价指标", { w: 320, h: 100, fs: 28, ss: 20, sc: 2.35, accent: true });
+  spScan.position.set(0, 2.75, 0); P.s2.add(spScan); world.add(P.s2);
+
+  // 幕 4：水平统一尺子（平面与边框保持水平一致） + 踩坑标牌
+  P.s3 = new T.Group();
+  var rulerGroup = new T.Group();
+  var rulerMat = new T.MeshBasicMaterial({ color: 0xe8251a, transparent: true, opacity: 0.14, side: T.DoubleSide });
+  var rulerPlane = new T.Mesh(new T.PlaneGeometry(11.6, 4.8), rulerMat);
+  rulerPlane.rotation.x = -Math.PI / 2;
+  var rulerEdge = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(11.6, 0.02, 4.8)), new T.LineBasicMaterial({ color: 0xe8251a, transparent: true, opacity: 0.72 }));
+  rulerGroup.add(rulerPlane, rulerEdge);
+  rulerGroup.position.y = 1.2;
+  P.s3.add(rulerGroup);
+  var spPitBad = makeTag("删掉它 → 0.003", "项目踩过最大坑", { w: 300, h: 100, fs: 28, ss: 20, sc: 2.25 });
+  spPitBad.position.set(-3.1, 2.55, 0.4); P.s3.add(spPitBad);
+  var spPitGood = makeTag("有排名赋分 0.036", "按当天排名打分", { w: 320, h: 100, fs: 28, ss: 20, sc: 2.35, accent: true });
+  spPitGood.position.set(3.1, 2.55, 0.4); P.s3.add(spPitGood); world.add(P.s3);
+
+  // 幕 5：LightGBM 120 棵小树 + 前景 4 层决策树
+  P.s4 = new T.Group();
+  var NT = 120;
+  var trunkM = new T.InstancedMesh(new T.CylinderGeometry(0.04, 0.055, 0.45, 7), new T.MeshStandardMaterial({ roughness: 0.7 }), NT);
+  var crownM = new T.InstancedMesh(new T.ConeGeometry(0.24, 0.62, 7), new T.MeshStandardMaterial({ roughness: 0.45 }), NT);
+  var treePos = [];
+  for (var ti = 0; ti < NT; ti++) {
+    var r5 = Math.floor(ti / 15), c5 = ti % 15;
+    treePos.push({ x: (c5 - 7) * 0.76 + (r5 % 2) * 0.25, z: -0.35 - r5 * 0.72, delay: ti * 0.022 });
+    trunkM.setMatrixAt(ti, dummy.matrix); trunkM.setColorAt(ti, tmpCol.setHex(0x8c6d56));
+    crownM.setMatrixAt(ti, dummy.matrix); crownM.setColorAt(ti, tmpCol.setHex(0x2d8a68));
+  }
+  trunkM.instanceMatrix.needsUpdate = trunkM.instanceColor.needsUpdate = crownM.instanceMatrix.needsUpdate = crownM.instanceColor.needsUpdate = true;
+  P.s4.add(trunkM, crownM);
+  var heroTree = new T.Group(); heroTree.position.set(0, -1.7, 2.35);
+  var nGeo = new T.SphereGeometry(0.11, 14, 14), nRed = new T.MeshStandardMaterial({ color: 0xe8251a, roughness: 0.3 }), nBlu = new T.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.35 });
+  var lvls = [[[0, 3.3]], [[-1.3, 2.45], [1.3, 2.45]], [[-2, 1.6], [-.6, 1.6], [.6, 1.6], [2, 1.6]], [[-2.4, .75], [-1.6, .75], [-.95, .75], [-.25, .75], [.25, .75], [.95, .75], [1.6, .75], [2.4, .75]]];
+  var ePts = [];
+  lvls.forEach(function (row, lv) {
+    row.forEach(function (pt, ni) {
+      var m = new T.Mesh(nGeo, lv <= 1 ? nRed : nBlu); m.position.set(pt[0], pt[1], 0); heroTree.add(m);
+      if (lv > 0) { var pp = lvls[lv - 1][Math.floor(ni / 2)]; ePts.push(pp[0], pp[1], 0, pt[0], pt[1], 0); }
+    });
+  });
+  var eGeo = new T.BufferGeometry(); eGeo.setAttribute("position", new T.Float32BufferAttribute(ePts, 3));
+  heroTree.add(new T.LineSegments(eGeo, new T.LineBasicMaterial({ color: 0xe8251a, transparent: true, opacity: 0.7 })));
+  P.s4.add(heroTree);
+  var spTree = makeTag("最多问 4 层问题", "约 120 棵树接力纠错", { w: 320, h: 100, fs: 27, ss: 20, sc: 2.35, accent: true });
+  spTree.position.set(0, 2.55, 2.35); P.s4.add(spTree); world.add(P.s4);
+
+  // 幕 6：打分参考面（标签居中偏左，360px 手机不裁切）
+  P.s5 = new T.Group();
+  var midP = new T.Mesh(new T.PlaneGeometry(11.6, 6.4), new T.MeshBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.12, side: T.DoubleSide }));
+  midP.rotation.x = -Math.PI / 2; P.s5.add(midP);
+  var spScore = makeTag("同行平均线", "高于线=相对更强", { w: 280, h: 96, fs: 26, ss: 20, sc: 1.95 });
+  spScore.position.set(-2.6, 2.25, 1.4); P.s5.add(spScore); world.add(P.s5);
+
+  // 幕 7 & 8 共享：持仓篮子（抬高标签留出充足间距）
+  P.basket = new T.Group();
+  P.basket.add(new T.Mesh(new T.BoxGeometry(3.1, 1.65, 2.6), new T.MeshStandardMaterial({ color: 0xe8251a, transparent: true, opacity: 0.09, roughness: 0.2, depthWrite: false })));
+  P.basket.add(new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(3.1, 1.65, 2.6)), new T.LineBasicMaterial({ color: 0xe8251a, transparent: true, opacity: 0.85 })));
+  var spBas = makeTag("持仓篮子 (前 50)", "分散持仓不押单只", { w: 320, h: 100, fs: 27, ss: 20, sc: 2.25, accent: true });
+  spBas.position.set(0, 1.85, 0); P.basket.add(spBas); world.add(P.basket);
+
+  // 幕 8：换 5 只弧线与交易费率标牌
+  P.s7 = new T.Group();
+  function arcLine(p0, p1, p2, hex) {
+    return new T.Line(new T.BufferGeometry().setFromPoints(new T.QuadraticBezierCurve3(p0, p1, p2).getPoints(30)), new T.LineBasicMaterial({ color: hex, transparent: true, opacity: 0.85 }));
+  }
+  P.s7.add(arcLine(new T.Vector3(2.5, 0.2, 0.2), new T.Vector3(0, 2.55, 0.2), new T.Vector3(-2.3, 0.5, 0.2), 0xe8251a));
+  P.s7.add(arcLine(new T.Vector3(-2.3, 0.2, -0.5), new T.Vector3(0, 1.75, -0.5), new T.Vector3(2.8, -0.6, -0.5), 0xf59e0b));
+  var spBuy = makeTag("买入前排 5 只", "手续费 0.05%", { w: 280, h: 98, fs: 27, ss: 21, sc: 2.1, accent: true }); spBuy.position.set(0.1, 2.85, 0.3);
+  var spSell = makeTag("淘汰末位 5 只", "卖费+印花税 0.15%", { w: 310, h: 98, fs: 27, ss: 21, sc: 2.2 }); spSell.position.set(0.2, -1.65, -0.4);
+  P.s7.add(spBuy, spSell); world.add(P.s7);
+
+  // 幕 9：2020–2026 七年 RankIC 柱子 + 2026 组合 vs 沪深300 对比（标签零遮挡）
+  P.s8 = new T.Group();
+  var YRS = [["2020", 0.0363], ["2021", 0.0341], ["2022", 0.0351], ["2023", 0.0347], ["2024", 0.0483, 1], ["2025", 0.0365], ["2026", 0.0490, 1]];
+  var icBars = [], baseY = -1.25;
+  YRS.forEach(function (d, yi) {
+    var h = d[1] * 68, bx = -5.1 + yi * 1.06;
+    var bar = new T.Mesh(new T.BoxGeometry(0.58, 1, 0.58), new T.MeshStandardMaterial({ color: d[2] ? 0xe8251a : 0x3b4859, roughness: 0.35 }));
+    bar.position.set(bx, baseY, 0); P.s8.add(bar);
+    var spY = makeTag(d[0], d[1].toFixed(4), { w: 176, h: 86, fs: 26, ss: 22, sc: 0.96, accent: !!d[2] });
+    spY.position.set(bx, baseY + h + 0.52, 0); P.s8.add(spY);
+    icBars.push({ m: bar, h: h, sp: spY });
+  });
+  var meanY = baseY + 0.0391 * 68;
+  P.s8.add(new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(-5.65, meanY, 0.38), new T.Vector3(1.85, meanY, 0.38)]), new T.LineBasicMaterial({ color: 0xe8251a })));
+  // 放在 2020-2023 上方空旷区，完全避开 2024 柱顶标签
+  var spMean = makeTag("7年均值 0.0391", "连续 7 年全正", { w: 280, h: 92, fs: 25, ss: 20, sc: 1.75, accent: true });
+  spMean.position.set(-3.45, meanY + 1.48, 0.4); P.s8.add(spMean);
+
+  var z26 = 1.45;
+  var zLine = new T.Mesh(new T.BoxGeometry(3.1, 0.05, 0.85), new T.MeshBasicMaterial({ color: 0x94a3b8 }));
+  zLine.position.set(4.15, z26, 0); P.s8.add(zLine);
+  var bPort = new T.Mesh(new T.BoxGeometry(0.82, 1, 0.68), new T.MeshStandardMaterial({ color: 0xe8251a, roughness: 0.35 }));
+  bPort.position.set(3.55, z26, 0);
+  var bIdx = new T.Mesh(new T.BoxGeometry(0.82, 1, 0.68), new T.MeshStandardMaterial({ color: 0x64748b, roughness: 0.45 }));
+  bIdx.position.set(4.75, z26, 0);
+  var spPort = makeTag("2026 组合", "−5.4%", { w: 210, h: 92, fs: 25, ss: 28, sc: 1.42, accent: true }); spPort.position.set(3.55, z26 + 0.72, 0);
+  var spIdx = makeTag("沪深 300", "−13.7%", { w: 210, h: 92, fs: 25, ss: 28, sc: 1.42 }); spIdx.position.set(4.75, z26 - 2.95, 0);
+  P.s8.add(bPort, bIdx, spPort, spIdx); world.add(P.s8);
+
+  // 幕 10：市场情绪天气环 + 昨预测今复盘时钟 + 风险盾牌（抬高避开底部图例）
+  P.s9 = new T.Group();
+  var wHot = new T.Mesh(new T.TorusGeometry(2.05, 0.06, 12, 64), new T.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3 })); wHot.position.set(-2.4, 0.85, 0);
+  var wCool = new T.Mesh(new T.TorusGeometry(1.48, 0.05, 12, 64), new T.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.3 })); wCool.position.set(-2.4, 0.85, 0); wCool.rotation.x = 0.7;
+  var sun = new T.Mesh(new T.SphereGeometry(0.52, 20, 20), new T.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.25 })); sun.position.set(-2.4, 0.85, 0);
+  var spWea = makeTag("市场情绪 (+20)", "看天气换打法", { w: 300, h: 96, fs: 26, ss: 20, sc: 2.1 }); spWea.position.set(-2.4, 3.15, 0);
+  var clkG = new T.Group(); clkG.position.set(2.35, 0.85, 0);
+  clkG.add(new T.Mesh(new T.TorusGeometry(1.58, 0.07, 12, 64), new T.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.3 })));
+  var hand = new T.Mesh(new T.BoxGeometry(0.09, 1.1, 0.09), new T.MeshStandardMaterial({ color: 0xe8251a, roughness: 0.3 })); hand.position.y = 0.42;
+  var clkPivot = new T.Group(); clkPivot.add(hand); clkG.add(clkPivot);
+  var spClk = makeTag("昨预测 → 今复盘", "预测标签前移实验中", { w: 310, h: 96, fs: 25, ss: 20, sc: 2.15 }); spClk.position.set(2.35, 3.15, 0);
+  var shield = new T.Mesh(new T.OctahedronGeometry(0.56, 0), new T.MeshStandardMaterial({ color: 0xe8251a, roughness: 0.3, metalness: 0.1 }));
+  shield.position.set(0, -0.35, 1.5);
+  var spRisk = makeTag("回测 ≠ 实盘", "不构成投资建议 · 先模拟盘", { w: 360, h: 98, fs: 28, ss: 20, sc: 2.45, accent: true });
+  spRisk.position.set(0, -1.32, 1.7);
+  P.s9.add(wHot, wCool, sun, spWea, clkG, spClk, shield, spRisk); world.add(P.s9);
+
+  // ==================== 主题与分幕切换 ====================
+  function syncTheme3D() {
+    var dark = isDarkNow();
+    state.isDark = dark;
+    if (!state.webgl) return;
+    scene.background = new T.Color(dark ? 0x16191c : 0xffffff);
+    hemi.intensity = dark ? 0.72 : 0.92;
+    hemi.groundColor.setHex(dark ? 0x20262e : 0xcbd5e1);
+    floorGrid.material.transparent = true;
+    floorGrid.material.opacity = dark ? 0.28 : 0.72;
+    spriteRedraws.forEach(function (fn) { fn(dark); });
+    renderReduced();
+  }
+  function enterScene(idx) {
+    P.s0.visible = idx === 0; P.s1.visible = idx === 1; P.s2.visible = idx === 2;
+    P.s3.visible = idx === 3; P.s4.visible = idx === 4; P.s5.visible = idx === 5;
+    P.basket.visible = (idx === 6 || idx === 7); P.s7.visible = idx === 7;
+    P.s8.visible = idx === 8; P.s9.visible = idx === 9;
+    stockMesh.visible = (idx !== 8);
+  }
+  function scoreColor(f, dark) {
+    var m = dark ? 0.56 : 0.62;
+    if (f < 0.45) { var t = f / 0.45; return tmpCol.setRGB(lerp(0.22, m, t), lerp(0.49, m + 0.05, t), lerp(0.88, m + 0.12, t)); }
+    if (f < 0.78) { var t2 = (f - 0.45) / 0.33; return tmpCol.setRGB(lerp(m, 0.95, t2), lerp(m + 0.05, 0.56, t2), lerp(m + 0.12, 0.18, t2)); }
+    var t3 = (f - 0.78) / 0.22; return tmpCol.setRGB(lerp(0.95, 0.91, t3), lerp(0.56, 0.145, t3), lerp(0.18, 0.102, t3));
+  }
+
+  // ==================== 每帧更新 10 幕动画 ====================
+  function updateScene(dt) {
+    var idx = state.idx, rm = state.rm, st = rm ? 99 : state.st, tt = rm ? 0 : state.tt;
+    var blend = rm ? 1 : Math.min(1, dt * 5.8), dark = state.isDark;
+    var nr = dark ? 0.54 : 0.50, ng = dark ? 0.60 : 0.56, nb = dark ? 0.68 : 0.64;
+
+    if (stockMesh.visible) {
+      var scanX = rm ? 6.2 : (-6.4 + ((st * 2.7) % 13.6));
+      if (idx === 2) gate.position.x = clamp(scanX, -5.8, 5.8);
+      var normP = rm ? 1 : smooth(0.4, 2.0, st);
+      if (idx === 3) { rulerGroup.position.y = lerp(3.2, 0.95, normP); rulerMat.opacity = 0.08 + 0.1 * normP; }
+      if (idx === 6) P.basket.position.set(-4.1, 0.15, 0.4);
+      if (idx === 7) P.basket.position.set(-2.45, 0.15, 0);
+      var swapE = smooth(0.12, 0.88, rm ? 0.55 : ((st * 0.38) % 1));
+
+      for (var i = 0; i < N; i++) {
+        var s = stocks[i], tx = 0, ty = 0, tz = 0, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, cr = nr, cg = ng, cb = nb;
+        if (idx === 0) {
+          // 幕 1：300 方块漂浮球云
+          var a = s.theta + tt * 0.16;
+          tx = Math.sin(s.phi) * Math.cos(a) * s.rad * 1.35;
+          ty = Math.cos(s.phi) * s.rad * 0.72 + Math.sin(tt * 1.1 + s.phase) * 0.14;
+          tz = Math.sin(s.phi) * Math.sin(a) * s.rad * 0.85;
+          ry = tt * 0.35 + s.phase;
+          if (i % 19 === 0) { cr = 0.91; cg = 0.15; cb = 0.10; }
+        } else if (idx === 1) {
+          // 幕 2：悬在 K 线上方，退市股保留
+          var c1 = i % 20, r1 = Math.floor(i / 20);
+          tx = (c1 - 9.5) * 0.56; tz = (r1 - 7) * 0.36;
+          ty = s.isDelisted ? 1.55 : (1.05 + Math.sin(tt * 1.4 + c1 * 0.4) * 0.08);
+          sx = sy = sz = 0.72;
+          if (s.isDelisted) { cr = 0.72; cg = 0.74; cb = 0.78; }
+        } else if (idx === 2) {
+          // 幕 3：Alpha158 体检扫描
+          var c2 = i % 20, r2 = Math.floor(i / 20);
+          tx = (c2 - 9.5) * 0.55; tz = (r2 - 7) * 0.38;
+          var scd = rm || tx <= scanX, near = !rm && Math.abs(tx - scanX) < 0.7;
+          ty = near ? 0.42 : (scd ? 0.12 : -0.15); sx = sy = sz = near ? 1.18 : 0.88;
+          if (near) { cr = 0.96; cg = 0.25; cb = 0.16; } else if (scd) { cr = 0.92; cg = 0.46; cb = 0.18; }
+        } else if (idx === 3) {
+          // 幕 4：左压尺子，右排名赋分
+          if (i < 150) {
+            tx = -5.2 + (i % 15) * 0.32; tz = (Math.floor(i / 15) - 4.5) * 0.42;
+            sy = lerp(s.wildH, 0.65 + s.score * 0.22, normP) * 2.2;
+          } else {
+            var k4 = i - 150, rf = (299 - s.rank) / 299;
+            tx = 0.7 + (k4 % 15) * 0.33; tz = (Math.floor(k4 / 15) - 4.5) * 0.42;
+            sy = lerp(0.5 + seeded(i) * 2.2, 0.35 + rf * 2.35, normP) * 2.0;
+            var cs = scoreColor(rf, dark); cr = cs.r; cg = cs.g; cb = cs.b;
+          }
+          ty = -1.6 + sy * 0.16; sx = sz = 0.68;
+        } else if (idx === 4) {
+          // 幕 5：背景环绕
+          var a5 = (i / N) * 6.283 + tt * 0.08;
+          tx = Math.cos(a5) * 7.8; tz = Math.sin(a5) * 3.8 - 2.6; ty = -1.5; sx = sy = sz = 0.42;
+        } else if (idx === 5) {
+          // 幕 6：打分地形
+          var c6 = i % 20, r6 = Math.floor(i / 20), f6 = (299 - s.rank) / 299, rise = rm ? 1 : smooth(0.1, 1.3, st);
+          tx = (c6 - 9.5) * 0.54; tz = (r6 - 7) * 0.40;
+          ty = lerp(-0.5, -1.35 + f6 * 3.15, rise); sy = lerp(0.8, 0.9 + f6 * 2.1, rise); sx = sz = 0.82;
+          var sc6 = scoreColor(f6, dark); cr = sc6.r; cg = sc6.g; cb = sc6.b;
+        } else if (idx === 6) {
+          // 幕 7：前 50 进篮子，后 10 变灰
+          var rk = s.rank, pull = rm ? 1 : smooth(0.12, 1.0, st);
+          if (rk < 50) {
+            var bx = (rk % 5 - 2) * 0.52 - 4.1, bz = (Math.floor((rk % 25) / 5) - 2) * 0.44 + 0.4, by = (rk < 25 ? -0.25 : 0.35) + 0.15;
+            tx = lerp(-1.2 + (rk / 50) * 1.4, bx, pull);
+            ty = lerp(0.9, by, pull) + Math.sin(pull * Math.PI) * 1.35;
+            tz = lerp(0, bz, pull); sx = sy = sz = 0.82; cr = 0.91; cg = 0.15; cb = 0.10;
+          } else {
+            var qi = rk - 50;
+            tx = -1.1 + (qi % 25) * 0.30; tz = (Math.floor(qi / 25) - 4.5) * 0.46;
+            ty = -0.35 - (qi / 250) * 0.7 - (rk >= 290 ? 0.35 : 0); sx = sy = sz = 0.66;
+            if (rk >= 290) { cr = 0.34; cg = 0.37; cb = 0.42; }
+          }
+        } else if (idx === 7) {
+          // 幕 8：每天换 5 只
+          var r8 = s.rank;
+          if (r8 < 45) {
+            tx = (r8 % 5 - 2) * 0.52 - 2.45; tz = (Math.floor((r8 % 25) / 5) - 2) * 0.44;
+            ty = (r8 < 25 ? -0.25 : 0.35) + 0.15; sx = sy = sz = 0.82; cr = 0.84; cg = 0.24; cb = 0.20;
+          } else if (r8 < 50) {
+            var sl = r8 - 45;
+            tx = lerp((sl - 2) * 0.52 - 2.45, 2.6 + sl * 0.42, swapE);
+            ty = lerp(0.5, -0.65, swapE) + Math.sin(swapE * Math.PI) * 1.6; tz = -0.6;
+            sx = sy = sz = 0.98; cr = 0.96; cg = 0.62; cb = 0.08;
+          } else if (r8 < 55) {
+            var si = r8 - 50;
+            tx = lerp(2.4 + si * 0.42, (si - 2) * 0.52 - 2.45, swapE);
+            ty = lerp(0.2, 0.55, swapE) + Math.sin(swapE * Math.PI) * 2.25; tz = 0.55;
+            sx = sy = sz = 1.04; cr = 0.94; cg = 0.14; cb = 0.10;
+          } else {
+            var wq = r8 - 55;
+            tx = 1.65 + (wq % 14) * 0.32; tz = (Math.floor(wq / 14) - 8) * 0.34; ty = -1.25; sx = sy = sz = 0.44;
+          }
+        } else if (idx === 9) {
+          // 幕 10：底部光环
+          var a10 = (i / N) * 6.283 - tt * 0.08;
+          tx = Math.cos(a10) * 6.5; tz = Math.sin(a10) * 3.4 - 1.2; ty = -1.95; sx = sy = sz = 0.35;
+        }
+        s.px = lerp(s.px, tx, blend); s.py = lerp(s.py, ty, blend); s.pz = lerp(s.pz, tz, blend);
+        s.sx = lerp(s.sx, sx, blend); s.sy = lerp(s.sy, sy, blend); s.sz = lerp(s.sz, sz, blend);
+        s.rx = lerp(s.rx, rx, blend); s.ry = lerp(s.ry, ry, blend);
+        s.cr = lerp(s.cr, cr, blend); s.cg = lerp(s.cg, cg, blend); s.cb = lerp(s.cb, cb, blend);
+        dummy.position.set(s.px, s.py, s.pz); dummy.rotation.set(s.rx, s.ry, 0); dummy.scale.set(s.sx, s.sy, s.sz);
+        dummy.updateMatrix(); stockMesh.setMatrixAt(i, dummy.matrix); stockMesh.setColorAt(i, tmpCol.setRGB(s.cr, s.cg, s.cb));
+      }
+      stockMesh.instanceMatrix.needsUpdate = stockMesh.instanceColor.needsUpdate = true;
+    }
+
+    // 专属道具动画
+    if (idx === 0) { ringA.rotation.z = tt * 0.14; ringB.rotation.y = -tt * 0.18; }
+    else if (idx === 1) {
+      var scr = rm ? 0 : (tt * 1.45) % 13.5;
+      for (var k = 0; k < NK; k++) {
+        var kd = kData[k], kx = kd.x0 - scr; if (kx < -6.8) kx += 13.5;
+        dummy.position.set(kx, -1.55 + kd.h * 0.5, (kd.lane - 2.5) * 0.92);
+        dummy.rotation.set(0, 0, 0); dummy.scale.set(1, kd.h, 1); dummy.updateMatrix(); kMesh.setMatrixAt(k, dummy.matrix);
+      }
+      kMesh.instanceMatrix.needsUpdate = true;
+    } else if (idx === 2) {
+      var pA = ptGeo.attributes.position.array, cA = ptGeo.attributes.color.array, gx = rm ? 6.2 : (-6.4 + ((st * 2.7) % 13.6));
+      for (var p = 0; p < NP; p++) {
+        var pm = ptMeta[p], hs = stocks[pm.host], aP = pm.ang + tt * 1.8, act = rm || hs.px <= gx;
+        pA[p * 3] = hs.px + Math.cos(aP) * pm.rad;
+        pA[p * 3 + 1] = act ? (hs.py + pm.yOff + 0.18) : -99; // 未扫到的粒子隐藏在视域外
+        pA[p * 3 + 2] = hs.pz + Math.sin(aP) * pm.rad;
+        cA[p * 3] = 0.95; cA[p * 3 + 1] = 0.52; cA[p * 3 + 2] = 0.14;
+      }
+      ptGeo.attributes.position.needsUpdate = ptGeo.attributes.color.needsUpdate = true;
+    } else if (idx === 4) {
+      var wv = rm ? -1 : Math.floor((st * 22) % NT);
+      for (var ti = 0; ti < NT; ti++) {
+        var tp = treePos[ti], gw = rm ? 1 : smooth(tp.delay, tp.delay + 0.45, st), pu = (!rm && Math.abs(ti - wv) <= 2) ? 1.24 : 1;
+        var gs = Math.max(0.001, gw * pu);
+        dummy.position.set(tp.x, -2.1 + 0.22 * gs, tp.z); dummy.rotation.set(0, 0, 0); dummy.scale.set(gs, gs, gs); dummy.updateMatrix();
+        trunkM.setMatrixAt(ti, dummy.matrix);
+        dummy.position.set(tp.x, -2.1 + 0.66 * gs, tp.z); dummy.updateMatrix();
+        crownM.setMatrixAt(ti, dummy.matrix); crownM.setColorAt(ti, tmpCol.setHex(pu > 1.05 ? 0xe8251a : 0x2d8a68));
+      }
+      trunkM.instanceMatrix.needsUpdate = crownM.instanceMatrix.needsUpdate = crownM.instanceColor.needsUpdate = true;
+      heroTree.rotation.y = rm ? 0 : Math.sin(tt * 0.45) * 0.14;
+    } else if (idx === 8) {
+      var g9 = rm ? 1 : smooth(0.06, 1.0, st);
+      icBars.forEach(function (b) {
+        var ch = Math.max(0.05, b.h * g9);
+        b.m.scale.set(1, ch, 1); b.m.position.y = baseY + ch * 0.5; b.sp.position.y = baseY + ch + 0.52;
+      });
+      var hp = Math.max(0.05, 1.02 * g9), hi = Math.max(0.05, 2.58 * g9);
+      bPort.scale.set(1, hp, 1); bPort.position.y = z26 - hp * 0.5;
+      bIdx.scale.set(1, hi, 1); bIdx.position.y = z26 - hi * 0.5;
+    } else if (idx === 9) {
+      wHot.rotation.y = tt * 0.5; wCool.rotation.z = -tt * 0.65;
+      clkPivot.rotation.z = rm ? -0.9 : -tt * 1.1; shield.rotation.y = tt * 0.7;
+    }
+
+    // 相机平滑运镜 + 拖拽偏移
+    var cfg = SCENES[idx].cam;
+    state.yaw = lerp(state.yaw, state.yawT, rm ? 1 : Math.min(1, dt * 8));
+    state.pitch = lerp(state.pitch, state.pitchT, rm ? 1 : Math.min(1, dt * 8));
+    var bLook = new T.Vector3(cfg.look[0], cfg.look[1], cfg.look[2]);
+    var off = new T.Vector3(cfg.pos[0] - cfg.look[0], cfg.pos[1] - cfg.look[1], cfg.pos[2] - cfg.look[2]);
+    var yw = state.yaw + (rm ? 0 : Math.sin(tt * 0.35) * 0.07), cY = Math.cos(yw), sY = Math.sin(yw);
+    var tPos = new T.Vector3(bLook.x + off.x * cY + off.z * sY, Math.max(0.4, bLook.y + off.y + state.pitch * 5), bLook.z - off.x * sY + off.z * cY);
+    var cb = rm ? 1 : Math.min(1, dt * 4.5);
+    state.camPos.lerp(tPos, cb); state.camLook.lerp(bLook, cb);
+    camera.position.copy(state.camPos); camera.lookAt(state.camLook);
+  }
+
+  // ==================== 自研拖拽旋转 & ResizeObserver ====================
+  var drag = false, lx = 0, ly = 0;
+  elCanvas.addEventListener("pointerdown", function (e) {
+    drag = true; lx = e.clientX; ly = e.clientY;
+    if (elCanvas.setPointerCapture) try { elCanvas.setPointerCapture(e.pointerId); } catch (er) {}
+  });
+  elCanvas.addEventListener("pointermove", function (e) {
+    if (!drag) return;
+    state.yawT = clamp(state.yawT - (e.clientX - lx) * 0.007, -1.15, 1.15);
+    state.pitchT = clamp(state.pitchT + (e.clientY - ly) * 0.005, -0.42, 0.55);
+    lx = e.clientX; ly = e.clientY; elResetCam.hidden = false; renderReduced();
+  });
+  function endD(e) { drag = false; if (e && elCanvas.releasePointerCapture) try { elCanvas.releasePointerCapture(e.pointerId); } catch (er) {} }
+  elCanvas.addEventListener("pointerup", endD); elCanvas.addEventListener("pointercancel", endD);
+  elResetCam.onclick = function () { state.yawT = state.pitchT = 0; elResetCam.hidden = true; renderReduced(); };
+
+  function onResize() {
+    var r = elStage.getBoundingClientRect(), w = Math.max(1, Math.floor(r.width)), h = Math.max(1, Math.floor(r.height));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h; camera.fov = w < 520 ? 54 : 42; camera.updateProjectionMatrix();
+    renderReduced();
+  }
+  if (window.ResizeObserver) new ResizeObserver(onResize).observe(elStage);
+  else window.addEventListener("resize", onResize);
+
+  // ==================== 主循环 ====================
+  var lastTs = 0;
+  function renderReduced() { if (!state.webgl || !state.rm) return; updateScene(1); renderer.render(scene, camera); }
+  function loop(ts) {
+    requestAnimationFrame(loop);
+    if (document.hidden || state.rm) { lastTs = ts; return; }
+    var dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+    lastTs = ts; state.st += dt; state.tt += dt;
+    updateScene(dt); renderer.render(scene, camera);
+  }
+  syncTheme3D(); enterScene(0); updateUI(0); onResize(); renderReduced(); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
