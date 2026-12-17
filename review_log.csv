@@ -1,0 +1,2 @@
+﻿date,picks_file,stock_count,top10_pct,top50_pct,bottom50_pct,all_pct,csi300_pct,csi500_pct,csi1000_pct,top50_excess_pp,rank_ic,ic,top50_win_rate_pct
+2026-12-17,picks_2026-12-16.csv,300,-0.41200000000000003,-0.6005999999999999,0.5424,-0.12733333333333333,-0.07,-0.39,0.17,-0.5306,-0.19766192593122503,-0.18591758957673593,22.0
