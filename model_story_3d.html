@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>选股模型动画讲解</title>
-<meta name="claude:search" content="面向零基础读者的A股选股模型3D动画故事页：通过10幕交互式Three.js三维场景和大白话旁白，一步步讲透沪深300股票池、26年历史行情、Alpha158体检、标准化与排名赋分、LightGBM评委团打分、前50持仓、每日换5只、7年回测成绩以及升级方向与风险提示。支持上一步/下一步、自动播放、键盘方向键、拖拽旋转与深浅色主题，白底黑字配红色强调。">
+<meta name="claude:search" content="面向零基础读者的A股选股模型3D动画故事页：通过10幕交互式Three.js三维场景和大白话旁白，一步步讲透沪深300股票池、26年历史行情、Alpha158体检、标准化与排名赋分、LightGBM评委团打分、前50持仓、每日换5只、7年回测成绩以及情绪与新标签实验结论、2026-11-27救市日复盘与风险提示。支持上一步/下一步、自动播放、键盘方向键、拖拽旋转与深浅色主题，白底黑字配红色强调。">
 <style>
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
@@ -267,12 +267,12 @@ main{width:100%;max-width:1040px;margin:0 auto;padding:12px 14px 22px;flex:1;dis
       cam: { pos: [0.2, 3.5, 13.0], look: [0.3, 0.6, 0] }
     },
     {
-      kicker: "第 10 幕 · 正在升级 + 风险提示", title: "看天气换打法 · 先模拟盘再上阵",
-      kpiVal: "158 → 178 项", kpiSub: "情绪 & 明日复盘实验中 · 回测 ≠ 实盘",
-      fact: "风险底线：<strong>不构成投资建议 · 务必先模拟盘</strong>",
-      text: "模型还在升级两件事：一是新增 <strong>20 项市场情绪指标</strong>，学会<strong>看天气换打法</strong>（过热防追高、恐慌偏防守）；二是把预测前移一天，实现<strong>昨天预测今天、今天收盘复盘</strong>（均在实验中）。切记：<strong>历史回测不等于实盘</strong>，跑赢大盘也不等于赚钱，不构成投资建议，请先用模拟盘观察。",
-      visualDesc: "画面意象：冷暖天气双环（情绪开关）与“昨预测→今复盘”时钟环绕模型，前方立着红色风险提示盾牌。",
-      legend: [["#f59e0b", "市场情绪（+20 天气开关）"], ["#3b82f6", "昨预测 → 今收盘复盘"], ["#e8251a", "风险提示：先模拟盘"]],
+      kicker: "第 10 幕 · 实验定案 + 救市日复盘", title: "沿用有效旧法 · 每日复盘 · 先模拟盘",
+      kpiVal: "原法 +55.8%", kpiSub: "新方案 +10.1% · 情绪开关仅 +0.77%/年",
+      fact: "每日流程：<strong>收盘出名单 → 次日开盘调仓 → 收盘复盘</strong>",
+      text: "实测已定案：① <strong>预测目标</strong>继续沿用“预测后天收盘相对明天收盘”——“昨天预测今天”虽猜得准，但大头在隔夜跳空、开盘买吃不到，2020–2026 实测几乎不赚；② <strong>20 项市场情绪</strong>放进模型累计 <strong>+10.1%</strong>（远弱于原方式 <strong>+55.8%</strong>），做仓位开关也只多 <strong>+0.77%/年</strong>，均暂不采用；③ <strong>2026-11-27 国常会救市日</strong>全市场 <strong>96.5%</strong> 上涨但仅 <strong>9%</strong> 涨停，沪深 300 前 50 涨 <strong>+13.5%</strong>、后 50 跌 <strong>−1.8%</strong>，我们低波组合（Beta≈0.02）当日 <strong>+0.56%</strong> vs 指数 <strong>+4.17%</strong>，之后 5 天追回超额 <strong>+1.35%~+3.61%</strong>；④ <strong>每日流程</strong>已上线 daily_review 核对目标日。切记：<strong>历史回测不等于实盘</strong>，不构成投资建议，先用模拟盘观察。",
+      visualDesc: "画面意象：左侧天气双环标出“20 情绪暂不用（+10.1% / 开关+0.77%/年）”，右侧时钟标出“沿用原目标 + 日复盘（开盘调仓 · 核对目标日）”，前方立着红色风险提示盾牌。",
+      legend: [["#f59e0b", "20 情绪：暂不用"], ["#3b82f6", "沿用原目标 + 日复盘"], ["#e8251a", "风险：先模拟盘"]],
       cam: { pos: [0, 3.6, 11.6], look: [0, 0.55, 0] }
     }
   ];
@@ -643,17 +643,17 @@ main{width:100%;max-width:1040px;margin:0 auto;padding:12px 14px 22px;flex:1;dis
   var spIdx = makeTag("沪深 300", "−13.7%", { w: 210, h: 92, fs: 25, ss: 28, sc: 1.42 }); spIdx.position.set(4.75, z26 - 2.95, 0);
   P.s8.add(bPort, bIdx, spPort, spIdx); world.add(P.s8);
 
-  // 幕 10：市场情绪天气环 + 昨预测今复盘时钟 + 风险盾牌（抬高避开底部图例）
+  // 幕 10：情绪实验定案环 + 沿用原目标与每日复盘时钟 + 风险盾牌（抬高避开底部图例）
   P.s9 = new T.Group();
   var wHot = new T.Mesh(new T.TorusGeometry(2.05, 0.06, 12, 64), new T.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3 })); wHot.position.set(-2.4, 0.85, 0);
   var wCool = new T.Mesh(new T.TorusGeometry(1.48, 0.05, 12, 64), new T.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.3 })); wCool.position.set(-2.4, 0.85, 0); wCool.rotation.x = 0.7;
   var sun = new T.Mesh(new T.SphereGeometry(0.52, 20, 20), new T.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.25 })); sun.position.set(-2.4, 0.85, 0);
-  var spWea = makeTag("市场情绪 (+20)", "看天气换打法", { w: 300, h: 96, fs: 26, ss: 20, sc: 2.1 }); spWea.position.set(-2.4, 3.15, 0);
+  var spWea = makeTag("20 情绪：暂不用", "+10.1% · 开关+0.77%/年", { w: 300, h: 96, fs: 26, ss: 20, sc: 2.1 }); spWea.position.set(-2.4, 3.15, 0);
   var clkG = new T.Group(); clkG.position.set(2.35, 0.85, 0);
   clkG.add(new T.Mesh(new T.TorusGeometry(1.58, 0.07, 12, 64), new T.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.3 })));
   var hand = new T.Mesh(new T.BoxGeometry(0.09, 1.1, 0.09), new T.MeshStandardMaterial({ color: 0xe8251a, roughness: 0.3 })); hand.position.y = 0.42;
   var clkPivot = new T.Group(); clkPivot.add(hand); clkG.add(clkPivot);
-  var spClk = makeTag("昨预测 → 今复盘", "预测标签前移实验中", { w: 310, h: 96, fs: 25, ss: 20, sc: 2.15 }); spClk.position.set(2.35, 3.15, 0);
+  var spClk = makeTag("沿用原目标 + 日复盘", "开盘调仓 · 核对目标日", { w: 310, h: 96, fs: 25, ss: 20, sc: 2.15 }); spClk.position.set(2.35, 3.15, 0);
   var shield = new T.Mesh(new T.OctahedronGeometry(0.56, 0), new T.MeshStandardMaterial({ color: 0xe8251a, roughness: 0.3, metalness: 0.1 }));
   shield.position.set(0, -0.35, 1.5);
   var spRisk = makeTag("回测 ≠ 实盘", "不构成投资建议 · 先模拟盘", { w: 360, h: 98, fs: 28, ss: 20, sc: 2.45, accent: true });

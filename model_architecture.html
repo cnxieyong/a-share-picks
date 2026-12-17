@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>选股模型架构</title>
-<meta name="claude:search" content="一个A股量化选股模型的架构说明页：用一张从左到右的流水线图展示从行情数据、Alpha158因子、预处理、LightGBM打分到前50持仓和每日复盘的全过程。每一步有大白话解释、关键参数和踩过的坑，另有历史回测成绩卡、正在升级的情绪特征清单和风险提示。中文，白底黑字配红色强调，支持深浅色。">
+<meta name="claude:search" content="一个A股量化选股模型的架构说明页：用一张从左到右的流水线图展示从行情数据、Alpha158因子、预处理、LightGBM打分到前50持仓和每日复盘的全过程。每一步有大白话解释、关键参数和踩过的坑，另有历史回测成绩卡、情绪与新标签实验最终结论、2026-11-27救市日复盘和风险提示。中文，白底黑字配红色强调，支持深浅色。">
 <style>
 :root[data-theme=light] { color-scheme: light; }
 :root[data-theme=dark] { color-scheme: dark; }
@@ -1119,7 +1119,7 @@ footer {
       <a href="#pipeline">主架构图</a>
       <a href="#details">分步详解</a>
       <a href="#scorecard">成绩卡</a>
-      <a href="#upgrading">正在升级</a>
+      <a href="#upgrading">实验结论</a>
       <a href="#risks">风险提示</a>
     </nav>
     <button type="button" class="theme-btn" id="themeToggle" aria-label="切换浅色或夜间模式">外观：自动</button>
@@ -1140,7 +1140,7 @@ footer {
       <span class="pill">输入线索 <strong>Alpha158（158 个量价因子）</strong></span>
       <span class="pill">决策引擎 <strong>LightGBM 保守版（当前约 120 棵树）</strong></span>
       <span class="pill pill-ok">审计验收 <strong>verify_fix 6 / 6 PASS</strong></span>
-      <span class="pill pill-accent">状态 <strong>情绪特征 &amp; 明日标签升级实验中</strong></span>
+      <span class="pill pill-accent">实验定案 <strong>沿用旧标签 + Alpha158 · 每日复盘已上线</strong></span>
     </div>
   </section>
 
@@ -1159,7 +1159,7 @@ footer {
         <div class="diagram-legend">
           <span class="legend-item"><span class="legend-swatch"></span>当前运行环节</span>
           <span class="legend-item"><span class="legend-swatch core"></span>核心建模 / 关键风控环节</span>
-          <span class="legend-item"><span class="legend-swatch dashed"></span>正在升级 / 配套开发中</span>
+          <span class="legend-item"><span class="legend-swatch dashed"></span>每日复盘闭环（已上线）</span>
         </div>
         <span class="scroll-hint">← 左右滑动查看完整流水线 →</span>
       </div>
@@ -1220,7 +1220,7 @@ footer {
             <text class="node-meta" x="494" y="102">K线形态 9 + 当日价位 4</text>
             <text class="node-meta" x="494" y="118">动量/均线/波动/量价 145 滚动</text>
             <text class="node-param" x="494" y="137">窗口：5 / 10 / 20 / 30 / 60 日</text>
-            <text class="node-param" x="494" y="152">升级中：+20 情绪 → 178 列</text>
+            <text class="node-param" x="494" y="152">20 情绪实测未提效·暂不采用</text>
           </g>
 
           <path class="pipe-arrow" d="M 706 103 L 728 103" marker-end="url(#arrow)" />
@@ -1233,7 +1233,7 @@ footer {
             <text class="node-param" x="744" y="102">特征: RobustZScoreNorm+Fillna</text>
             <text class="node-param" x="744" y="118">标签: DropnaLabel+CSRankNorm</text>
             <text class="node-param" x="744" y="137">仅 train 窗拟合 · 零未来泄漏</text>
-            <text class="node-param" x="744" y="152">现为 T+1收→T+2收（升级中）</text>
+            <text class="node-param" x="744" y="152">定案：沿用 T+1收→T+2收</text>
           </g>
 
           <path class="pipe-arrow-accent" d="M 966 103 L 988 103" marker-end="url(#arrowRed)" />
@@ -1313,10 +1313,10 @@ footer {
             <rect class="node-box" x="992" y="250" width="220" height="124" rx="8" />
             <text class="node-step" x="1004" y="269">STEP 10 · 闭环体检</text>
             <text class="node-title" x="1004" y="289">每日复盘 &amp; 审计</text>
-            <text class="node-meta" x="1004" y="308">按正确收益窗口核对日 RankIC</text>
-            <text class="node-meta" x="1004" y="324">跟踪滚动均值与行业集中度</text>
+            <text class="node-meta" x="1004" y="308">收盘出名单→次日开盘按名单调仓</text>
+            <text class="node-meta" x="1004" y="324">收盘复盘自动核对名单目标日</text>
             <text class="node-param" x="1004" y="343">verify_fix 6/6 PASS</text>
-            <text class="node-param" x="1004" y="358">daily_review.py 配套开发中</text>
+            <text class="node-param" x="1004" y="358">daily_review 已上线·核对目标日</text>
           </g>
         </svg>
       </div>
@@ -1430,13 +1430,13 @@ footer {
       <article class="module-card" id="sec-label">
         <div class="module-head">
           <h3><span class="step-tag">03</span>预测标签（模型到底在猜哪一天？）</h3>
-          <span class="module-role">当前：T+1收→T+2收 · 正在升级：T收→T+1收</span>
+          <span class="module-role">定案沿用：T+1收→T+2收（昨测今对照已否决）</span>
         </div>
         <div class="four-grid">
           <div class="quad">
             <div class="quad-label">它做什么</div>
             <p>标签就是训练时发给模型的<strong>“标准答案”</strong>。模型看的是今天（T 日）收盘后的 158 个线索，它需要知道“接下来哪段时间的涨幅才算好学生”。</p>
-            <p><strong>当前正式版</strong>沿用 Qlib 官方口径：猜的是<strong>“明天收盘 → 后天收盘”</strong>的涨跌幅；但为了配合你“昨天出名单、今天收盘就复盘”的日常节奏，<strong>正在实验改为“今天收盘 → 明天收盘”</strong>（并同步对照“明天开盘 → 明天收盘”）。</p>
+            <p><strong>最终定案</strong>继续沿用原来的<strong>“预测后天收盘相对明天收盘”</strong>。我们专门做过“昨天预测今天”的严格对照（区分含隔夜跳空的 A 与次日开盘买入的 B）：表面猜得准，但涨幅大头在隔夜跳空、开盘才买根本吃不到，2020–2026 实测几乎不赚，所以决定不改。</p>
           </div>
           <div class="quad">
             <div class="quad-label">生活比喻</div>
@@ -1458,14 +1458,14 @@ footer {
 
         <div class="label-shift-grid">
           <div class="label-box">
-            <span class="badge-mini badge-current">当前运行中（旧标签）</span>
+            <span class="badge-mini badge-current">定案继续沿用（旧标签）</span>
             <div><strong>明天收盘 → 后天收盘</strong> · <code>Ref($close, -2) / Ref($close, -1) - 1</code></div>
-            <div style="color:var(--ink-2);margin-top:4px;font-size:12.8px;">假设 T 日收盘算分、T+1 尾盘从容按收盘价调仓，真正吃的是 T+1 到 T+2 这一段；缺点是 T+1 收盘时还没法验收，要多等一天。</div>
+            <div style="color:var(--ink-2);margin-top:4px;font-size:12.8px;">统一按次日开盘成交的 2020–2026 实测累计净收益 <strong>+55.8%</strong>（年化超额 <strong>+6.98%</strong>，IR 0.64），明显胜出；配合已上线的 <code>daily_review</code> 自动核对目标日，不再出现错位复盘。</div>
           </div>
           <div class="label-box upgrading">
-            <span class="badge-mini badge-next">正在升级对照（结果待出）</span>
+            <span class="badge-mini badge-next">对照实测结论：不采用</span>
             <div><strong>A：今收→明收</strong> <code>Ref($close,-1)/$close-1</code> ｜ <strong>B：明开→明收</strong> <code>Ref($close,-1)/Ref($open,-1)-1</code></div>
-            <div style="color:var(--ink-2);margin-top:4px;font-size:12.8px;">把预测前移一天（<code>lookahead=1</code>），精准匹配“昨夜看名单、今日收盘直接复盘”；同步区分含隔夜跳空（A）与纯日内可交易（B）。</div>
+            <div style="color:var(--ink-2);margin-top:4px;font-size:12.8px;">口径 A 涨幅大头在隔夜跳空、开盘买吃不到（验证期超额仅 +0.94%/年）；口径 B 即使叠加 20 情绪，2020–2026 实测累计仅 <strong>+10.1%</strong>（年化超额 +2.44%），远弱于原方式，故不采用。</div>
           </div>
         </div>
       </article>
@@ -1549,7 +1549,7 @@ footer {
             <div class="quad-label">关键参数</div>
             <ul>
               <li>策略规则：<code>TopkDropoutStrategy</code>，<code>topk=50</code>，<code>n_drop=5</code>，<code>only_tradable=True</code></li>
-              <li>资金与成交：初始模拟资金 <strong>1 亿元</strong>（按比例折算，不改变收益率）；当前旧标签按次日收盘价 <code>deal_price="close"</code> 成交</li>
+              <li>资金与成交：初始模拟资金 <strong>1 亿元</strong>（按比例折算，不改变收益率）；每日实操流程为<strong>收盘后出名单 → 次日开盘按名单调仓 → 收盘复盘</strong>（<code>daily_review</code> 已上线，会自动核对名单目标日）</li>
               <li>交易成本：买入 <strong>0.05%</strong>、卖出 <strong>0.15%</strong>（含印花税）、最低 <strong>5 元</strong>；实测日均换手率约 <strong>20.2%</strong></li>
               <li>复权涨跌停：<code>Ge($close / Ref($close, 1) - 1, 0.095)</code> 与 <code>Le(..., -0.095)</code></li>
             </ul>
@@ -1851,30 +1851,34 @@ footer {
     </p>
   </section>
 
-  <!-- 5. 正在升级 -->
+  <!-- 5. 最新实验结论与复盘 -->
   <section class="block" id="upgrading">
     <div class="sec-head">
       <div class="sec-title-wrap">
         <span class="sec-num">04</span>
-        <h2>正在升级的模块（实验中）</h2>
+        <h2>最新实验结论与救市日复盘</h2>
       </div>
-      <span class="status-pending"><span class="pulse-dot" aria-hidden="true"></span>进行中 · 结果待出</span>
+      <span class="status-pending"><span class="pulse-dot" aria-hidden="true"></span>已定案 · 沿用原基线</span>
     </div>
 
     <div class="upgrade-banner">
       <div>
-        <strong>当前状态说明：</strong>以下情绪特征与新标签对照正在独立实验目录 <code>D:\quant\sentiment\</code> 中按严格“只看验证期决策、测试期只看一次”纪律跑全量对照；每日复盘脚本 <code>picks\daily_review.py</code> 亦在同步编写。<strong>在实验结果正式出炉并验收通过前，线上选股仍沿用上方第 01–03 节的当前版本。</strong>
+        <strong>四项已定结论（大白话速览）：</strong><br>
+        <strong>1. 预测目标：</strong>继续用原来的“预测后天收盘相对明天收盘”。“昨天预测今天”做过严格对照：猜得准，但涨幅大头在隔夜跳空，开盘才买吃不到，2020–2026 实测几乎不赚（累计 <strong>+10.1%</strong> vs 原方式 <strong>+55.8%</strong>），所以不用。<br>
+        <strong>2. 市场情绪：</strong>做了 20 个情绪指标，放进选股模型没有稳定提升（2020–2026 累计 <strong>+10.1%</strong> vs 原方式 <strong>+55.8%</strong>），不采用；做成“仓位开关”（过热减仓）样本外也只多 <strong>+0.77%/年</strong>（最大回撤仍是 -12.51%，3 年仅触发 13 天），暂不上线。<br>
+        <strong>3. 救市日复盘（2026-11-27 国常会）：</strong>全市场 <strong>96.5%</strong> 上涨但只有 <strong>9%</strong>（511 家）涨停；沪深 300 前 50 平均 <strong>+13.5%</strong>、后 50 <strong>-1.8%</strong>——政策日“选哪只”反而更重要（分化是平时的 2.7 倍）。我们组合偏低波动（<strong>Beta ≈ 0.02</strong>），当天 <strong>+0.56%</strong> vs 指数 <strong>+4.17%</strong>（11-30 为 +0.02% vs +1.26%）；但之后 5 天追回超额 <strong>+1.35%~+3.61%</strong>。<br>
+        <strong>4. 每日流程：</strong><strong>收盘后出名单 → 次日开盘按名单调仓 → 收盘复盘</strong>（<code>picks\daily_review.py</code> 已上线，会自动核对名单目标日）。
       </div>
     </div>
 
-    <!-- 升级一：市场情绪特征 -->
+    <!-- 实验一：市场情绪特征与仓位开关 -->
     <div class="module-card" style="margin-bottom:18px;">
       <div class="module-head">
-        <h3><span class="step-tag">升级 1</span>新增 20 个情绪特征（158 列 → 178 列）</h3>
-        <span class="status-pending">结果待出 · 严格因果零未来函数</span>
+        <h3><span class="step-tag">实验 1</span>20 个市场情绪特征（选股 + 仓位开关均暂不采用）</h3>
+        <span class="status-pending">结论：不采用（+10.1% vs +55.8% · 开关仅 +0.77%/年）</span>
       </div>
       <p style="margin:0 0 12px;font-size:14px;color:var(--ink-2);">
-        <strong>为什么要加“全市场情绪”？</strong>在同一天里，市场级特征对 300 只股票取值完全一样，单靠它切一刀改变不了当天排序；但它就像树模型的<strong>“市场天气开关（regime conditioner）”</strong>——让 LightGBM 学会“多层交互”：例如大盘过热、涨停遍地时，对连续大涨、突然爆量的个股施加过热惩罚；大盘恐慌缩量时，偏向回撤小、抗跌的防守股。全市场统计基于 <code>all.txt</code> 全部非指数 A 股（保留退市股，覆盖 <code>2000-01-04 ~ 2026-12-16</code>），且全部使用后复权收盘涨跌幅，禁用 <code>$change</code>。
+        <strong>我们测了两种用法，都按严格样本外纪律验收：</strong>① <strong>放进选股模型</strong>（158 列扩为 178 列，想让树模型学会“看天气换打法”）：2020–2026 统一开盘成交实测累计净收益只有 <strong>+10.1%</strong>（年化超额 +2.44%、最大回撤 -45.73%），远不及原方式 Alpha158 的 <strong>+55.8%</strong>（年化超额 +6.98%），<strong>不采用</strong>；② <strong>做成仓位开关</strong>（2020–2023 校准、2024–2026-12 样本外 716 日验证）：最优规则“过热减仓 P97.5”比一直满仓只多 <strong>+0.77%/年</strong>（+14.42% vs +13.65%），最大回撤完全不变（仍是 <strong>-12.51%</strong>），3 年只触发 13 天且在 2024-09/10 急涨中少赚 4.01 个百分点，<strong>暂不上线</strong>。下方保留这 20 个已验证特征清单供备案查阅。
       </p>
 
       <div class="filter-tabs" role="tablist" aria-label="情绪特征筛选">
@@ -1919,39 +1923,39 @@ footer {
       </div>
     </div>
 
-    <!-- 升级二：新标签对比 -->
+    <!-- 实验二：新标签对比 -->
     <div class="module-card">
       <div class="module-head">
-        <h3><span class="step-tag">升级 2</span>新预测标签 6 组严格对照（3 种标签 × 2 种特征集）</h3>
-        <span class="status-pending">结果待出 · 含 2020–2026 滚动回测</span>
+        <h3><span class="step-tag">实验 2</span>预测目标严格对照结果（沿用原口径，不用“昨测今”）</h3>
+        <span class="status-pending">结论：沿用旧标签 OLD · 2020–2026 累计 +55.8%</span>
       </div>
       <p style="margin:0;font-size:14px;color:var(--ink-2);">
-        将“旧标签（明收→后收）”与两种新的“明日收益标签（A 与 B）”放在同一套 7+1 年滚动与 2020–2026 扣费回测框架下公平赛跑，每个标签分别跑 <code>Alpha158 (158 列)</code> 和 <code>Alpha158+情绪 (178 列)</code> 共 6 组。
+        把“旧标签（明收→后收）”与两种“昨天预测今天（A 与 B）”放在同一套 7+1 年滚动与 2020–2026 统一开盘成交扣费回测下公平赛跑（先在 2017–2019 验证期盲选，再单次盲测 2020–2026）。结果很明确：<strong>继续沿用原预测目标</strong>，每日收盘复盘交给已上线的 <code>daily_review.py</code> 自动对齐目标日即可。
       </p>
 
       <div class="compare-3">
         <div class="cmp-card">
-          <div style="font-size:11.5px;font-weight:700;color:var(--ink-3);margin-bottom:4px;">对照组 · 当前在用</div>
+          <div style="font-size:11.5px;font-weight:700;color:var(--ok-ink);margin-bottom:4px;">定案胜出 · 继续沿用</div>
           <h4>旧标签 OLD：明收 → 后收</h4>
           <p><code>Ref($close, -2) / Ref($close, -1) - 1</code></p>
-          <p>前瞻 <code>lookahead = 2</code>，回测按 <code>close</code> 收盘价成交、收盘涨跌停校验。</p>
-          <p style="color:var(--ink);"><strong>特点：</strong>已验证稳健，但复盘要多等一天。</p>
+          <p>2020–2026 统一开盘成交实测：累计 <strong>+55.8%</strong>（同期沪深 300 为 -2.5%）、年化超额 <strong>+6.98%</strong>、IR <strong>0.64</strong>、RankIC <strong>0.0391</strong>。</p>
+          <p style="color:var(--ink);"><strong>结论：</strong>唯一在真实可交易口径下稳定赚钱的方案，线上继续沿用。</p>
         </div>
 
         <div class="cmp-card new">
-          <div style="font-size:11.5px;font-weight:700;color:var(--warn-ink);margin-bottom:4px;">新方案 A · 实验中（结果待出）</div>
+          <div style="font-size:11.5px;font-weight:700;color:var(--warn-ink);margin-bottom:4px;">新方案 A · 实测结论：不采用</div>
           <h4>口径 A：今收 → 明收</h4>
           <p><code>Ref($close, -1) / $close - 1</code></p>
-          <p>前瞻 <code>lookahead = 1</code>，回测按次日最早能成交的 <code>open</code> 开盘价模拟、开盘涨跌停校验。</p>
-          <p style="color:var(--ink);"><strong>特点：</strong>最贴合“昨预测、今收盘直接看涨跌幅复盘”的直觉，但标签含隔夜跳空。</p>
+          <p>2017–2019 验证期看盘面猜得准（RankIC 0.12），但涨幅大头落在<strong>隔夜跳空</strong>，次日开盘买根本吃不到，开盘成交年化超额仅 <strong>+0.94%</strong>（IR 0.13）。</p>
+          <p style="color:var(--ink);"><strong>结论：</strong>纸面好看、实盘买不到，不采用。</p>
         </div>
 
         <div class="cmp-card new">
-          <div style="font-size:11.5px;font-weight:700;color:var(--warn-ink);margin-bottom:4px;">新方案 B · 实验中（结果待出）</div>
-          <h4>口径 B：明开 → 明收</h4>
+          <div style="font-size:11.5px;font-weight:700;color:var(--warn-ink);margin-bottom:4px;">新方案 B · 实测结论：不采用</div>
+          <h4>口径 B：明开 → 明收（+20 情绪）</h4>
           <p><code>Ref($close, -1) / Ref($open, -1) - 1</code></p>
-          <p>前瞻 <code>lookahead = 1</code>，回测按 <code>open</code> 开盘价成交、开盘涨跌停校验。</p>
-          <p style="color:var(--ink);"><strong>特点：</strong>剔除隔夜买不到的跳空，完全可交易的日内收益口径。</p>
+          <p>验证期排第一后送入 2020–2026 单次盲测：累计净收益仅 <strong>+10.1%</strong>、年化超额 <strong>+2.44%</strong>、IR <strong>0.23</strong>、最大回撤 <strong>-45.73%</strong>。</p>
+          <p style="color:var(--ink);"><strong>结论：</strong>剔除隔夜跳空后几乎不赚，远弱于旧标签（+55.8%），不采用。</p>
         </div>
       </div>
     </div>
@@ -1972,8 +1976,8 @@ footer {
           <span>日均 RankIC 0.036–0.049 属于统计弱信号，单只股票极易受公告、业绩雷与突发消息冲击；约 42% 的交易日为负、最长连负 6 天，2026 上半年曾落后大盘 17.63 个百分点。切忌只买第 1 名。</span>
         </div>
         <div class="risk-item">
-          <strong>3. 风格偏离与因子衰减风险</strong>
-          <span>当前 Alpha158 不含行业、市值与财务基本面，可能阶段性扎堆银行等低波板块（如 2026-12-16 前 50 银行占 30%），遇到科技成长反弹会明显吃亏；市场竞争也可能令历史规律逐渐衰减。</span>
+          <strong>3. 风格偏离与救市日踏空风险</strong>
+          <span>当前 Alpha158 不含行业、市值与财务基本面，容易偏重银行等低波动板块（如 2026-11-27 国常会救市日，全市场 96.5% 上涨、沪深 300 前 50 涨 +13.5% vs 后 50 跌 -1.8%，而我们低波组合 Beta≈0.02 当天仅 +0.56% vs 指数 +4.17%，虽在之后 5 天追回超额 +1.35%~+3.61%，但急涨日短期落差显著）；市场竞争也可能令历史规律逐渐衰减。</span>
         </div>
         <div class="risk-item">
           <strong>4. 回测假设与实盘摩擦存在差距</strong>
