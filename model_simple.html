@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>选股模型（简单版）</title>
+<meta name="claude:search" content="A股选股模型简单版：每天给沪深300的300只股票打分，买前50名；5步流程、成绩和注意事项">
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#15181c; --sub:#5b6470; --line:#e2e6eb; --red:#d8342a; --green:#1d8a5e; --soft:#fdf0ef; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --bg:#15181b; --card:#1f2328; --ink:#eef1f4; --sub:#a3acb6; --line:#333a42; --red:#ff6a5f; --green:#3fc48d; --soft:#2c1f1e; } }
+  :root[data-theme=dark] { --bg:#15181b; --card:#1f2328; --ink:#eef1f4; --sub:#a3acb6; --line:#333a42; --red:#ff6a5f; --green:#3fc48d; --soft:#2c1f1e; color-scheme:dark; }
+  :root[data-theme=light] { color-scheme:light; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.7 "PingFang SC","Microsoft YaHei",system-ui,sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:28px 18px 48px; }
+  h1 { font-size:28px; line-height:1.3; margin:0 0 6px; }
+  .lead { color:var(--sub); margin:0 0 22px; }
+  .big { background:var(--soft); border-left:5px solid var(--red); border-radius:10px; padding:16px 18px; font-size:19px; margin-bottom:26px; }
+  .big b { color:var(--red); }
+  .step { display:flex; gap:14px; align-items:flex-start; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; }
+  .icon { flex:0 0 52px; height:52px; border-radius:12px; background:var(--soft); display:grid; place-items:center; font-size:28px; }
+  .step h3 { margin:0 0 2px; font-size:19px; }
+  .step h3 small { color:var(--red); font-weight:600; font-size:14px; margin-left:6px; }
+  .step p { margin:0; color:var(--sub); }
+  .arrow { text-align:center; color:var(--sub); font-size:22px; line-height:1; margin:6px 0; }
+  h2 { font-size:21px; margin:34px 0 12px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
+  .stat .k { color:var(--sub); font-size:14px; }
+  .stat .v { font-size:26px; font-weight:800; }
+  .stat .v.up { color:var(--red); } .stat .v.dn { color:var(--green); }
+  .stat .c { color:var(--sub); font-size:14px; }
+  ul { padding-left:20px; margin:0; } li { margin:6px 0; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 18px; }
+  .warn { color:var(--sub); font-size:14px; margin-top:26px; border-top:1px solid var(--line); padding-top:14px; }
+  @media (max-width:520px) { h1 { font-size:24px; } .grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>选股模型，一张图看懂</h1>
+  <p class="lead">沪深300 的 300 只股票，每天打分排队，买前 50 名。</p>
+
+  <div class="big">打个比方：它像一个<b>看了 7 年比赛录像的教练</b>，每天给 300 个球员打分，<b>派分最高的 50 个上场</b>，第二天看比分，再接着学。</div>
+
+  <div class="step"><div class="icon">📥</div><div>
+    <h3>① 收数据 <small>每天半夜自动</small></h3>
+    <p>300 只股票过去每天的价格和成交量。</p></div></div>
+  <div class="arrow">↓</div>
+
+  <div class="step"><div class="icon">🩺</div><div>
+    <h3>② 做体检 <small>158 项指标</small></h3>
+    <p>最近涨了多少、跌了多少、波动大不大、成交量有没有变……每只股票一张"体检单"。</p></div></div>
+  <div class="arrow">↓</div>
+
+  <div class="step"><div class="icon">🌳</div><div>
+    <h3>③ 打分 <small>约 120 棵小决策树投票</small></h3>
+    <p>用过去 7 年的数据学"什么样的体检单，接下来更容易比别人强"。<b>每天都重新学一遍</b>，最新的涨跌也会学进去。</p></div></div>
+  <div class="arrow">↓</div>
+
+  <div class="step"><div class="icon">🏆</div><div>
+    <h3>④ 排队，买前 50 <small>第二天开盘买</small></h3>
+    <p>分越高排越前。每天最多换 5 只，少折腾、省手续费。</p></div></div>
+  <div class="arrow">↓</div>
+
+  <div class="step"><div class="icon">✅</div><div>
+    <h3>⑤ 对答案 <small>每天 16:30 自动复盘</small></h3>
+    <p>看名单前面的是不是真的比后面的强，记进模拟账户；连续一个月都不灵就报警。</p></div></div>
+
+  <h2>成绩怎么样？</h2>
+  <div class="grid">
+    <div class="stat"><div class="k">2020–2026 历史回测</div><div class="v up">+55.8%</div><div class="c">同期沪深300 −2.5%</div></div>
+    <div class="stat"><div class="k">今年（2026）</div><div class="v dn">−5.4%</div><div class="c">沪深300 −13.7%，少亏 8 个点</div></div>
+    <div class="stat"><div class="k">12-18 实盘第一天</div><div class="v up">+0.65%</div><div class="c">前 50 名；沪深300 −0.44%</div></div>
+    <div class="stat"><div class="k">猜对的天数</div><div class="v">约 6 成</div><div class="c">4 成的日子会跑输，看长期</div></div>
+  </div>
+
+  <h2>它的脾气</h2>
+  <div class="card"><ul>
+    <li><b>偏爱稳的股票</b>：银行、港口、基建这类。大盘跌时扛得住。</li>
+    <li><b>大涨的日子会落后</b>：像 11-27 救市那天，科技股暴涨，它只涨了 0.56%（指数 +4.17%）。</li>
+    <li>它比的是<b>"谁比谁强"</b>，不判断大盘涨跌，所以一直是满仓。</li>
+  </ul></div>
+
+  <h2>你要做什么？</h2>
+  <div class="card"><ul>
+    <li>晚上<b>别关电脑</b>（半夜要自动出名单）。</li>
+    <li>早上打开 GitHub <b>a-share-picks</b>，首页就是今天的名单。</li>
+    <li>下午 4 点半后看复盘；如果出现 <b>⚠ 报警</b>，先停手。</li>
+  </ul></div>
+
+  <p class="warn">历史成绩不代表以后一定赚钱，不构成投资建议。建议先用模拟盘跟一段时间再决定。</p>
+</main>
+</body>
+</html>
