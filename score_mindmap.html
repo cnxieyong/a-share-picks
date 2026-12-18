@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>打分是怎么来的（思维导图）</title>
+<meta name="claude:search" content="选股模型打分思维导图：158项体检单、标准答案、小决策树、120棵加总、排队选前50、模型最看重的指标">
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#15181c; --sub:#5b6470; --line:#cfd5dc; --red:#d8342a; --soft:#fdf0ef; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --bg:#15181b; --card:#1f2328; --ink:#eef1f4; --sub:#a3acb6; --line:#3a424b; --red:#ff6a5f; --soft:#2c1f1e; } }
+  :root[data-theme=dark] { --bg:#15181b; --card:#1f2328; --ink:#eef1f4; --sub:#a3acb6; --line:#3a424b; --red:#ff6a5f; --soft:#2c1f1e; color-scheme:dark; }
+  :root[data-theme=light] { color-scheme:light; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.7 "PingFang SC","Microsoft YaHei",system-ui,sans-serif; }
+  main { max-width:1240px; margin:0 auto; padding:24px 16px 40px; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  .lead { color:var(--sub); margin:0 0 16px; }
+  .scroll { overflow-x:auto; background:var(--card); border:1px solid var(--line); border-radius:14px; }
+  svg { display:block; width:100%; min-width:960px; height:auto; color:var(--ink); }
+  .leaf { fill:var(--card); stroke:var(--line); }
+  .branch { fill:var(--soft); stroke:var(--red); stroke-width:1.5; }
+  .center { fill:var(--red); }
+  .center-t { fill:#fff; font-weight:800; }
+  .bt { font-weight:700; }
+  .link { fill:none; stroke:var(--line); stroke-width:2; }
+  .num { fill:var(--red); font-weight:800; }
+  figcaption { color:var(--sub); font-size:14px; margin-top:8px; }
+  .notes { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; margin-top:20px; }
+  .note { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 16px; }
+  .note b { color:var(--red); }
+  .note p { margin:4px 0 0; color:var(--sub); font-size:15px; }
+  .warn { color:var(--sub); font-size:13px; margin-top:20px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>打分是怎么来的？</h1>
+  <p class="lead">按 ① → ⑥ 的顺序看：左边是"学"，右边是"用"。</p>
+
+  <figure style="margin:0">
+  <div class="scroll">
+  <svg viewBox="0 0 1200 700" role="img" aria-label="思维导图：中心是模型打分，左边三支讲体检单、标准答案、小决策树，右边三支讲120棵树加总、排队选前50、模型最看重的指标">
+    <!-- links: center to branches -->
+    <path class="link" d="M520 350 C480 350 480 130 440 130"/>
+    <path class="link" d="M520 350 L440 350"/>
+    <path class="link" d="M520 350 C480 350 480 570 440 570"/>
+    <path class="link" d="M680 350 C720 350 720 130 760 130"/>
+    <path class="link" d="M680 350 L760 350"/>
+    <path class="link" d="M680 350 C720 350 720 570 760 570"/>
+    <!-- links: branches to leaves (left) -->
+    <path class="link" d="M280 130 C260 130 260 74 240 74"/><path class="link" d="M280 130 L240 130"/><path class="link" d="M280 130 C260 130 260 186 240 186"/>
+    <path class="link" d="M280 350 C260 350 260 294 240 294"/><path class="link" d="M280 350 L240 350"/><path class="link" d="M280 350 C260 350 260 406 240 406"/>
+    <path class="link" d="M280 570 C260 570 260 514 240 514"/><path class="link" d="M280 570 L240 570"/><path class="link" d="M280 570 C260 570 260 626 240 626"/>
+    <!-- links: branches to leaves (right) -->
+    <path class="link" d="M920 130 C940 130 940 74 960 74"/><path class="link" d="M920 130 L960 130"/><path class="link" d="M920 130 C940 130 940 186 960 186"/>
+    <path class="link" d="M920 350 C940 350 940 294 960 294"/><path class="link" d="M920 350 L960 350"/><path class="link" d="M920 350 C940 350 940 406 960 406"/>
+    <path class="link" d="M920 570 C940 570 940 514 960 514"/><path class="link" d="M920 570 L960 570"/><path class="link" d="M920 570 C940 570 940 626 960 626"/>
+
+    <!-- center -->
+    <rect class="center" x="520" y="314" width="160" height="72" rx="36"/>
+    <text class="center-t" x="600" y="345" text-anchor="middle" font-size="20">模型打分</text>
+    <text class="center-t" x="600" y="369" text-anchor="middle" font-size="13">300 只股票排队</text>
+
+    <!-- left branches -->
+    <rect class="branch" x="280" y="108" width="160" height="44" rx="10"/>
+    <text x="360" y="136" text-anchor="middle" font-size="16" class="bt" fill="currentColor"><tspan class="num">①</tspan> 体检单 158 项</text>
+    <rect class="branch" x="280" y="328" width="160" height="44" rx="10"/>
+    <text x="360" y="356" text-anchor="middle" font-size="16" class="bt" fill="currentColor"><tspan class="num">②</tspan> 标准答案</text>
+    <rect class="branch" x="280" y="548" width="160" height="44" rx="10"/>
+    <text x="360" y="576" text-anchor="middle" font-size="16" class="bt" fill="currentColor"><tspan class="num">③</tspan> 一棵小树</text>
+
+    <!-- right branches -->
+    <rect class="branch" x="760" y="108" width="160" height="44" rx="10"/>
+    <text x="840" y="136" text-anchor="middle" font-size="16" class="bt" fill="currentColor"><tspan class="num">④</tspan> 120 棵加总</text>
+    <rect class="branch" x="760" y="328" width="160" height="44" rx="10"/>
+    <text x="840" y="356" text-anchor="middle" font-size="16" class="bt" fill="currentColor"><tspan class="num">⑤</tspan> 排队选股</text>
+    <rect class="branch" x="760" y="548" width="160" height="44" rx="10"/>
+    <text x="840" y="576" text-anchor="middle" font-size="16" class="bt" fill="currentColor"><tspan class="num">⑥</tspan> 它学到的规律</text>
+
+    <!-- left leaves -->
+    <g font-size="14" fill="currentColor" text-anchor="middle">
+      <rect class="leaf" x="20" y="54" width="220" height="40" rx="8"/><text x="130" y="79">今天的 K 线形状 · 9 项</text>
+      <rect class="leaf" x="20" y="110" width="220" height="40" rx="8"/><text x="130" y="135">今天收在高处还是低处 · 4 项</text>
+      <rect class="leaf" x="20" y="166" width="220" height="40" rx="8"/><text x="130" y="191">过去 5~60 天 · 145 项</text>
+
+      <rect class="leaf" x="20" y="274" width="220" height="40" rx="8"/><text x="130" y="299">下一天涨幅在 300 只里排第几</text>
+      <rect class="leaf" x="20" y="330" width="220" height="40" rx="8"/><text x="130" y="355">换成分数：+1.7 ~ −1.7</text>
+      <rect class="leaf" x="20" y="386" width="220" height="40" rx="8"/><text x="130" y="411">只比谁强，不管大盘涨跌</text>
+
+      <rect class="leaf" x="20" y="494" width="220" height="40" rx="8"/><text x="130" y="519">最多问 4 层"是/否"</text>
+      <rect class="leaf" x="20" y="550" width="220" height="40" rx="8"/><text x="130" y="575">落进格子，拿一点小分</text>
+      <rect class="leaf" x="20" y="606" width="220" height="40" rx="8"/><text x="130" y="631">后一棵专改前一棵的错</text>
+    </g>
+
+    <!-- right leaves -->
+    <g font-size="14" fill="currentColor" text-anchor="middle">
+      <rect class="leaf" x="960" y="54" width="220" height="40" rx="8"/><text x="1070" y="79">每棵只给 ±0.01~0.02 分</text>
+      <rect class="leaf" x="960" y="110" width="220" height="40" rx="8"/><text x="1070" y="135">小分全加起来 = 总分</text>
+      <rect class="leaf" x="960" y="166" width="220" height="40" rx="8"/><text x="1070" y="191">例：华夏银行 0.116 排第 1</text>
+
+      <rect class="leaf" x="960" y="274" width="220" height="40" rx="8"/><text x="1070" y="299">300 只按总分从高到低</text>
+      <rect class="leaf" x="960" y="330" width="220" height="40" rx="8"/><text x="1070" y="355">第二天开盘买前 50 名</text>
+      <rect class="leaf" x="960" y="386" width="220" height="40" rx="8"/><text x="1070" y="411">每天最多换 5 只</text>
+
+      <rect class="leaf" x="960" y="494" width="220" height="40" rx="8"/><text x="1070" y="519">最近几天跌得有点多</text>
+      <rect class="leaf" x="960" y="550" width="220" height="40" rx="8"/><text x="1070" y="575">而且平时走得很稳</text>
+      <rect class="leaf" x="960" y="606" width="220" height="40" rx="8"/><text x="1070" y="631">→ 接下来更容易比别人强</text>
+    </g>
+  </svg>
+  </div>
+  <figcaption>左边三支是"怎么学"，右边三支是"怎么用"。手机上可以左右滑动看全图。</figcaption>
+  </figure>
+
+  <div class="notes">
+    <div class="note"><b>① 体检单只看价格和成交量</b><p>不看财报、不看新闻。"过去 5~60 天"那 145 项包括：涨跌多少、波动大不大、现在处在高位还是低位、涨的天数多还是跌的天数多、成交量有没有配合。全部换成百分比，茅台和 3 块钱的股票才能放一起比。</p></div>
+    <div class="note"><b>② 标准答案只比排名</b><p>不管大盘整体涨还是跌，只看这只股票在 300 只里跑第几。所以模型学的是"谁比谁强"。</p></div>
+    <div class="note"><b>③④ 像 120 个评委接力</b><p>每个评委只问几个问题、只打一点点分，后面的评委专门纠正前面的偏差，最后把分加起来。体检单里没有哪一项直接规定"好"，是评委们从 7 年数据里自己摸出来的。</p></div>
+    <div class="note"><b>⑤ 分数小很正常</b><p>总分只有零点几，意思是"略微偏向"，不是"肯定涨"。股市噪音大，大约 4 成的日子会猜错，要看长期。</p></div>
+    <div class="note"><b>⑥ 它最看重的几项</b><p>RANK5（今天价格在近 5 天排第几）、MIN60（离 60 天最低点多远）、RESI5（近 5 天偏离自身趋势多少）、ROC5（近 5 天涨跌）。所以它爱挑"刚回调、但很稳"的股票，比如银行、港口、基建。</p></div>
+  </div>
+
+  <p class="warn">历史成绩不代表以后，不构成投资建议。</p>
+</main>
+</body>
+</html>
