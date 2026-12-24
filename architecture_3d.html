@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>选股工厂 3D 动画</title>
+<meta name="claude:search" content="用 three.js 做的 3D 动画，把 A 股选股模型的新架构画成一座自动运转的选股工厂。按一天的时间一站一站讲：数据仓库、指标工厂、专家打分、组合经理、早盘调仓、开盘买入、收盘复盘、周末学习、云端和手机提醒，最后讲谁在干活。可以拖动转着看，有上一步、下一步和自动播放，大白话解说。">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e6eef7);--mut:light-dark(#4a5d75,#a9bad0);--soft:light-dark(#eef6fc,#132a45);--line:light-dark(#cfe3f2,#24476b);--acc:#ff7a1a;--acc-ink:light-dark(#c2560a,#ff9a4d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+header{padding:14px max(4vw,16px) 10px;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline}
+h1{margin:0;font-size:clamp(24px,3.4vw,36px);line-height:1.1}
+header p{margin:0;color:var(--mut);font-size:15px}
+#stage{position:relative;height:clamp(340px,60vh,700px);background:#0b1726;overflow:hidden}
+#c{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lab{position:absolute;left:0;top:0;transform:translate(-50%,-100%);white-space:nowrap;font-size:13px;font-weight:700;color:#10223a;background:rgba(255,255,255,.88);border-radius:99px;padding:2px 10px;transition:background .3s,color .3s,font-size .3s}
+.lab.on{background:var(--acc);color:#fff;font-size:16px;padding:4px 14px;z-index:2}
+#clock{position:absolute;left:14px;top:12px;color:#fff;background:rgba(11,23,38,.72);border-radius:10px;padding:6px 12px;font-size:15px;font-weight:700}
+.fail{color:#fff;padding:24px}
+#panel{padding:16px max(4vw,16px) 26px;max-width:980px}
+#stepNo{color:var(--acc-ink);font-weight:700;font-size:15px}
+#stepTitle{margin:2px 0 6px;font-size:clamp(22px,3vw,30px);line-height:1.2}
+#stepText{margin:0;font-size:18px;max-width:40em}
+#stepWhy{margin:10px 0 0;font-size:16px;color:var(--mut);max-width:44em}
+#stepWhy b{color:var(--ink)}
+.ctrls{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+button{font:inherit;font-size:16px;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#next{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.dots{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.dots button{min-height:44px;min-width:44px;padding:0;font-size:14px}
+.dots button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+@media(max-width:640px){.lab:not(.on){display:none}#stepText{font-size:17px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>选股工厂：一天是怎么运转的</h1>
+  <p>拖动画面可以转着看。点“下一步”一站一站看，或者点“自动播放”。</p>
+</header>
+<div id="stage" role="img" aria-label="选股工厂的 3D 动画：数据仓库、指标工厂、专家打分、组合经理、早盘调仓、开盘买入、收盘复盘排成一条流水线，前面是周末学习的跑道，上方是云端">
+  <canvas id="c"></canvas>
+  <div id="labels"></div>
+  <div id="clock">一天一圈</div>
+</div>
+<section id="panel" aria-live="polite">
+  <div id="stepNo">全景</div>
+  <h2 id="stepTitle">一座自动运转的选股工厂</h2>
+  <p id="stepText">整条流水线一天跑一圈：晚上挑股，早上定仓位，开盘买入，收盘记账，周末学习。</p>
+  <p id="stepWhy"></p>
+  <div class="ctrls">
+    <button id="prev" type="button">上一步</button>
+    <button id="play" type="button">自动播放</button>
+    <button id="next" type="button">下一步</button>
+  </div>
+  <div class="dots" id="dots"></div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- 讲解内容 ----------
+const STEPS = [
+  {k:'all', name:'全景', clock:'一天一圈', tod:'night', hi:[],
+   title:'一座自动运转的选股工厂',
+   text:'整条流水线一天跑一圈：晚上挑股，早上定仓位，开盘买入，收盘记账，周末学习。下面一站一站看。',
+   why:''},
+  {k:'wh', name:'1', clock:'晚上 19:00', tod:'night', hi:['wh'],
+   title:'数据仓库：先把原料运进来',
+   text:'收盘以后，把原料运进仓库：每只股票的价格和成交量、换手率、估值、所属行业，还有美股的行情。',
+   why:'主数据源要是停更了，就换腾讯的备用数据，不会再连着几天没名单。'},
+  {k:'fx', name:'2', clock:'晚上 19:10', tod:'night', hi:['fx'],
+   title:'指标工厂：把原料加工成指标',
+   text:'把原料加工成将近 200 个指标，比如最近涨了多少、波动大不大、换手高不高、所在行业强不强。',
+   why:'原来只有价格和成交量算出来的指标，现在加上了“价格以外”的信息。'},
+  {k:'ex', name:'3', clock:'晚上 19:20', tod:'night', hi:['ex'],
+   title:'专家打分：三位专家投票',
+   text:'三位“专家”（三个不同的模型）各自给 800 只股票打分，最后投票取平均。',
+   why:'规矩：只在同行业、波动差不多的股票之间比。谁也不能靠“专挑最稳的”拿高分。'},
+  {k:'pm', name:'4', clock:'晚上 19:30', tod:'night', hi:['pm'],
+   title:'组合经理：挑出 10 只',
+   text:'从高分里挑出 10 只，同一个行业最多 2 只（图里同一种颜色最多两个）。已经买了的，只要还在前 20 名就先拿着，每天最多换 2 只。',
+   why:'不扎堆在一个行业，也不天天大换血，省下手续费。'},
+  {k:'am', name:'5', clock:'早上 08:30', tod:'dawn', hi:['am'],
+   title:'早盘调仓：决定买几成',
+   text:'第二天一早，看昨晚美股和 A50 的涨跌、市场热不热，决定这次买满仓、七成还是五成。',
+   why:'美股影响的是整个大盘，所以用它来决定“买多少”，不用来挑“买哪只”。这一步要先回测证明有用才打开。'},
+  {k:'buy', name:'6', clock:'上午 09:30', tod:'day', hi:['buy'],
+   title:'开盘买入：买不到的换备选',
+   text:'开盘按名单买入。开盘就封死涨停、根本买不进的那只（红色的），换成备选的股票（金色的）。',
+   why:'回测里也按“买不到就不算”来算，跟实际情况一致，成绩才可信。'},
+  {k:'rv', name:'7', clock:'下午 15:00', tod:'dusk', hi:['rv'],
+   title:'收盘复盘：记账，查清输赢原因',
+   text:'收盘以后记账：账户今天赚了多少，大盘涨跌多少。输赢拆成四块：大盘、风格、行业、选股。',
+   why:'这样就看得清：今天输了，是大盘不好，还是股票真的挑错了。电脑关机错过的日子，也能补算。'},
+  {k:'wk', name:'8', clock:'每个周末', tod:'day', hi:['wk','loop'],
+   title:'周末学习：新旧模型先比赛',
+   text:'把这一周的结果拿回去重新学习（橙色的回流线）。新模型先在模拟账户里跟旧模型比赛 20 个交易日，赢了才换上场。',
+   why:'以后任何改动都要先比赛，不会再出现没测就上线的情况。'},
+  {k:'cloud', name:'9', clock:'全天', tod:'day', hi:['cloud','phone'],
+   title:'云端和手机：不用守着电脑',
+   text:'整座工厂放在云端自动运转，电脑关机也照常出名单。出了问题或者触发报警，就推送到你的手机。',
+   why:'原来全靠这台电脑开着，一关机就停。'},
+  {k:'team', name:'10', clock:'分工', tod:'day', hi:['tower','shop'],
+   title:'谁在干活',
+   text:'指挥塔是我（Claude）：定规则、做决定、盯进度。车间是 Codex：写代码、做回测。每天的流水线自己跑，不用人盯着。',
+   whyLabel:'现在进度：', why:'截至 12 月 24 日，第一批改动（换中证800、同行业比较、三位专家等）正在回测，过关以后再换上。'}
+];
+
+const stage = $('stage'), canvas = $('c');
+let ok = !!window.THREE;
+let renderer = null;
+if (ok) { try { renderer = new THREE.WebGLRenderer({canvas, antialias:true}); } catch (e) { ok = false; } }
+if (!ok) {
+  stage.insertAdjacentHTML('beforeend', '<p class="fail">3D 画面没有加载出来，请刷新一下。下面的文字讲解照样可以看。</p>');
+}
+
+// ---------- 讲解面板（不依赖 3D 也能用） ----------
+let cur = 0, playing = false, stepStart = 0, clockT = 0;
+const dots = $('dots');
+dots.innerHTML = STEPS.map((s, i) => `<button type="button" data-i="${i}" aria-label="第 ${i} 步">${s.name}</button>`).join('');
+
+// ---------- 3D ----------
+const C = {ink:0x10223a, sky:0x4fb3e8, acc:0xff7a1a, green:0x3fbf7f, gold:0xffc857, red:0xe5484d, steel:0x8aa4bf, white:0xe6eef7, navy:0x27587f};
+const IND = [C.sky, C.acc, C.green, C.gold, C.red];
+const anims = [], groups = {}, active = new Set();
+let scene = null, camera = null, controls = null, hemi = null, sun = null, loopDots = [], labels = [];
+
+const TOD = {
+  night:{bg:0x0b1726, sky:0x6d8fc4, ground:0x0b1726, hi:0.75, sun:0x9fb8ff, si:0.55, pos:[-30,40,20]},
+  dawn:{bg:0x35507e, sky:0xffd2a6, ground:0x223a5c, hi:0.85, sun:0xffb070, si:0.95, pos:[45,14,30]},
+  day:{bg:0x4fb3e8, sky:0xffffff, ground:0x6b8bb0, hi:0.95, sun:0xffffff, si:1.0, pos:[12,50,26]},
+  dusk:{bg:0x2b4a73, sky:0xffc9a0, ground:0x24405f, hi:0.8, sun:0xff9f6b, si:0.85, pos:[-45,16,22]}
+};
+const col = hex => ok ? new THREE.Color(hex) : null;
+const todNow = {bg:col(0x0b1726), sky:col(0x6d8fc4), ground:col(0x0b1726), hi:0.75, sun:col(0x9fb8ff), si:0.55, pos:[-30,40,20]};
+const TODC = {};
+Object.keys(TOD).forEach(k => { TODC[k] = {bg:col(TOD[k].bg), sky:col(TOD[k].sky), ground:col(TOD[k].ground), sun:col(TOD[k].sun)}; });
+
+const P = {wh:[-36,0,0], fx:[-24,0,0], ex:[-11,0,0], pm:[2,0,0], am:[14,0,0], buy:[26,0,0], rv:[38,0,0],
+           wk:[2,0,17], cloud:[2,18,-10], phone:[46,0,1], tower:[-30,0,16], shop:[-21,0,17]};
+const BELT_Z = 4.6, BELT_Y = 0.75;
+
+const tween = {on:false, t:0, dur:1.6, p0:null, p1:null, l0:null, l1:null};
+
+if (ok) {
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  scene = new THREE.Scene();
+  scene.background = todNow.bg.clone();
+  scene.fog = new THREE.Fog(0x0b1726, 90, 260);
+  camera = new THREE.PerspectiveCamera(45, 1, 0.1, 600);
+  camera.position.set(2, 40, 64);
+  if (THREE.OrbitControls) {
+    controls = new THREE.OrbitControls(camera, canvas);
+    controls.enableDamping = true; controls.enablePan = false;
+    controls.minDistance = 10; controls.maxDistance = 260; controls.maxPolarAngle = Math.PI * 0.47;
+    controls.target.set(2, 2, 4);
+  } else {
+    camera.lookAt(2, 2, 4);
+  }
+  hemi = new THREE.HemisphereLight(0x6d8fc4, 0x0b1726, 0.75); scene.add(hemi);
+  sun = new THREE.DirectionalLight(0x9fb8ff, 0.55);
+  sun.position.set(-30, 40, 20); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, {left:-70, right:70, top:45, bottom:-45, near:1, far:160});
+  sun.shadow.camera.updateProjectionMatrix();
+  scene.add(sun);
+
+  const mat = (color, o) => new THREE.MeshStandardMaterial(Object.assign({color, roughness:0.62, metalness:0.05, flatShading:true}, o || {}));
+  const shadow = m => { m.castShadow = true; m.receiveShadow = true; return m; };
+  const box = (w, h, d, c) => shadow(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)));
+  const cyl = (rt, rb, h, c, seg) => shadow(new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg || 20), mat(c)));
+  const sph = (r, c) => shadow(new THREE.Mesh(new THREE.SphereGeometry(r, 18, 12), mat(c)));
+  const at = (m, x, y, z) => { m.position.set(x, y, z); return m; };
+  const mk = (key, pos) => { const g = new THREE.Group(); g.position.set(pos[0], pos[1], pos[2]); scene.add(g); groups[key] = g; return g; };
+  const textTex = (txt, bg, fg, w, h, size) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, w, h);
+    x.fillStyle = fg; x.font = `bold ${size}px "Noto Sans SC","Microsoft YaHei",sans-serif`;
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, w / 2, h / 2 + 2);
+    return new THREE.CanvasTexture(c);
+  };
+  const lerp = (a, b, u) => a + (b - a) * u;
+
+  // 地面和传送带
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(240, 64), mat(0x1d3552, {flatShading:false}));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  scene.add(at(box(84, 0.5, 2.4, 0x0f1c2e), 2, 0.25, BELT_Z));
+  for (let x = -40; x <= 42; x += 2) scene.add(at(box(0.15, 0.52, 2.5, 0x2a3f5c), x, 0.27, BELT_Z));
+
+  // 1 数据仓库
+  { const g = mk('wh', P.wh);
+    g.add(at(box(7, 4, 5, 0x2f6f9f), 0, 2, 0));
+    const s = new THREE.Shape(); s.moveTo(-3.9, 0); s.lineTo(3.9, 0); s.lineTo(0, 2.3); s.closePath();
+    const rg = new THREE.ExtrudeGeometry(s, {depth:5.6, bevelEnabled:false}); rg.translate(0, 0, -2.8);
+    g.add(at(shadow(new THREE.Mesh(rg, mat(C.acc))), 0, 4, 0));
+    g.add(at(box(2.4, 2.8, 0.2, C.ink), 0, 1.4, 2.6));
+    for (let i = 0; i < 3; i++) {
+      g.add(at(cyl(0.9, 0.9, 5, C.white), -2.4 + i * 2.4, 2.5, -4.2));
+      g.add(at(shadow(new THREE.Mesh(new THREE.ConeGeometry(1, 1, 20), mat(C.steel))), -2.4 + i * 2.4, 5.5, -4.2));
+    }
+    const crates = [];
+    for (let i = 0; i < 4; i++) { const b = box(0.9, 0.9, 0.9, [C.gold, C.sky, C.green, C.white][i]); g.add(b); crates.push(b); }
+    anims.push((t, dt, act) => crates.forEach((b, i) => {
+      const u = ((t * (act ? 0.35 : 0.12)) + i / 4) % 1;
+      b.position.set(-11 + u * 7.2, 0.45, 1.2 - i * 0.6);
+    }));
+  }
+
+  // 2 指标工厂
+  { const g = mk('fx', P.fx);
+    g.add(at(box(6, 4.5, 5, C.navy), 0, 2.25, 0));
+    g.add(at(cyl(0.45, 0.55, 3, C.steel), -1.6, 6, -1.2));
+    g.add(at(cyl(0.45, 0.55, 2.4, C.steel), -0.2, 5.7, -1.2));
+    const gear = new THREE.Group();
+    const hub = shadow(new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 0.4, 20), mat(C.gold)));
+    hub.rotation.x = Math.PI / 2; gear.add(hub);
+    for (let i = 0; i < 10; i++) {
+      const a = i / 10 * Math.PI * 2, tooth = box(0.42, 0.6, 0.4, C.gold);
+      tooth.position.set(Math.cos(a) * 1.45, Math.sin(a) * 1.45, 0); tooth.rotation.z = a; gear.add(tooth);
+    }
+    gear.position.set(0.4, 2.5, 2.65); g.add(gear);
+    const cubes = [];
+    for (let i = 0; i < 16; i++) { const c = box(0.42, 0.42, 0.42, IND[i % 5]); g.add(c); cubes.push(c); }
+    anims.push((t, dt, act) => {
+      gear.rotation.z -= dt * (act ? 2.4 : 0.5);
+      cubes.forEach((c, i) => {
+        const u = ((t * (act ? 0.5 : 0.18)) + i / 16) % 1;
+        c.position.set(3.2 + u * 3.6, 0.4 + Math.sin(u * Math.PI) * 2.6, -1.8 + (i % 8) * 0.5);
+        c.rotation.set(u * 3, u * 2, 0);
+      });
+    });
+  }
+
+  // 3 专家打分
+  { const g = mk('ex', P.ex);
+    g.add(at(box(10, 1.2, 2.2, C.steel), 0, 0.6, 1.7));
+    const cards = [], scores = ['82', '76', '79'];
+    [C.sky, C.acc, C.green].forEach((c, i) => {
+      const x = -3.2 + i * 3.2;
+      g.add(at(cyl(0.8, 0.95, 2.4, c), x, 1.2, -0.5));
+      g.add(at(sph(0.78, C.white), x, 3.05, -0.5));
+      g.add(at(sph(0.13, C.ink), x - 0.27, 3.15, 0.2));
+      g.add(at(sph(0.13, C.ink), x + 0.27, 3.15, 0.2));
+      g.add(at(box(0.16, 1.3, 0.16, c), x + 0.75, 3.7, -0.5));
+      const card = box(1.9, 1.15, 0.12, 0xffffff);
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.05), new THREE.MeshBasicMaterial({map:textTex(scores[i], '#ffffff', '#10223a', 128, 76, 52)}));
+      face.position.z = 0.07; card.add(face);
+      card.position.set(x, 4.75, -0.5); g.add(card); cards.push(card);
+    });
+    g.add(at(box(1.7, 1.2, 1.2, C.ink), 0, 1.8, 1.7));
+    g.add(at(box(1.0, 0.08, 0.2, C.gold), 0, 2.42, 1.7));
+    const votes = [0, 1, 2].map(i => { const b = sph(0.22, [C.sky, C.acc, C.green][i]); g.add(b); return b; });
+    anims.push((t, dt, act) => {
+      cards.forEach((c, i) => {
+        c.position.y = 4.75 + (act ? Math.sin(t * 3 + i * 1.3) * 0.25 : 0);
+        c.rotation.y = act ? Math.sin(t * 1.5 + i) * 0.35 : 0;
+      });
+      votes.forEach((b, i) => {
+        const u = ((t * 0.6) + i / 3) % 1;
+        b.visible = act;
+        b.position.set(-3.2 + i * 3.2 + (0 - (-3.2 + i * 3.2)) * u, 4.0 - u * 1.6 + Math.sin(u * Math.PI) * 1.2, -0.5 + u * 2.2);
+      });
+    });
+  }
+
+  // 4 组合经理
+  { const g = mk('pm', P.pm);
+    const funnel = shadow(new THREE.Mesh(new THREE.ConeGeometry(2.6, 3, 24, 1, true), mat(C.steel, {side:THREE.DoubleSide})));
+    funnel.rotation.x = Math.PI; funnel.position.y = 5.2; g.add(funnel);
+    [[-1.8, -1.8], [1.8, -1.8], [-1.8, 1.8], [1.8, 1.8]].forEach(([x, z]) => g.add(at(cyl(0.12, 0.12, 4, C.ink, 8), x, 2, z)));
+    const picked = [];
+    for (let i = 0; i < 10; i++) {
+      const col = IND[Math.floor(i / 2)];
+      g.add(at(box(0.95, 0.3, 0.95, col), -4.7 + i * 1.05, 0.15, -3.2));
+      const b = sph(0.38, col); b.position.set(-4.7 + i * 1.05, 0.68, -3.2); g.add(b); picked.push(b);
+    }
+    anims.push((t, dt, act) => picked.forEach((b, i) => { b.position.y = 0.68 + (act ? Math.abs(Math.sin(t * 3 + i * 0.6)) * 0.7 : 0); }));
+  }
+
+  // 5 早盘调仓
+  { const g = mk('am', P.am);
+    g.add(at(cyl(0.25, 0.35, 3.2, C.ink, 10), 0, 1.6, 0));
+    const gauge = new THREE.Group(); gauge.position.set(0, 3.4, 0); g.add(gauge);
+    [C.red, C.gold, C.green].forEach((c, i) => {
+      const arc = shadow(new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.34, 10, 24, Math.PI / 3), mat(c)));
+      arc.rotation.z = Math.PI - (i + 1) * Math.PI / 3; gauge.add(arc);
+    });
+    const tags = ['五成', '七成', '满仓'];
+    tags.forEach((txt, i) => {
+      const a = Math.PI - (i + 0.5) * Math.PI / 3;
+      const tag = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.6), new THREE.MeshBasicMaterial({map:textTex(txt, '#10223a', '#ffffff', 128, 60, 34)}));
+      tag.position.set(Math.cos(a) * 3.6, Math.sin(a) * 3.6, 0); gauge.add(tag);
+    });
+    const needle = new THREE.Group(); needle.add(at(box(0.16, 2.3, 0.16, C.ink), 0, 1.15, 0.2));
+    needle.add(at(sph(0.3, C.ink), 0, 0, 0.2)); gauge.add(needle);
+    const globe = new THREE.Group(); globe.position.set(-4.6, 1.6, 0.6); g.add(globe);
+    const half1 = shadow(new THREE.Mesh(new THREE.SphereGeometry(1.3, 20, 14, 0, Math.PI), mat(C.sky)));
+    const half2 = shadow(new THREE.Mesh(new THREE.SphereGeometry(1.3, 20, 14, Math.PI, Math.PI), mat(C.ink)));
+    globe.add(half1, half2);
+    const sunBall = new THREE.Mesh(new THREE.SphereGeometry(1.4, 20, 14), new THREE.MeshBasicMaterial({color:0xffb347}));
+    sunBall.position.set(4.5, -2, -4); g.add(sunBall);
+    anims.push((t, dt, act) => {
+      const target = act ? [Math.PI / 3, 0, -Math.PI / 3][Math.floor(t / 1.6) % 3] : -Math.PI / 3;
+      needle.rotation.z += (target - needle.rotation.z) * Math.min(1, dt * 4);
+      globe.rotation.y += dt * (act ? 0.9 : 0.2);
+      sunBall.position.y += ((act ? 6.5 : -2) - sunBall.position.y) * Math.min(1, dt * 1.5);
+    });
+  }
+
+  // 6 开盘买入
+  { const g = mk('buy', P.buy);
+    g.add(at(box(0.8, 5.4, 0.8, C.ink), -2.8, 2.7, 0));
+    g.add(at(box(0.8, 5.4, 0.8, C.ink), 2.8, 2.7, 0));
+    g.add(at(box(6.6, 0.8, 0.9, C.acc), 0, 5.6, 0));
+    const clock = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.1), new THREE.MeshBasicMaterial({map:textTex('09:30', '#10223a', '#ffc857', 160, 68, 48)}));
+    clock.position.set(0, 6.8, 0.1); g.add(clock);
+    const basket = shadow(new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.4, 1.5, 24, 1, true), mat(C.white, {side:THREE.DoubleSide})));
+    basket.position.set(0, 0.75 + 0.5, BELT_Z); g.add(basket);
+    const drops = [];
+    for (let i = 0; i < 9; i++) { const b = sph(0.34, C.acc); g.add(b); drops.push(b); }
+    const locked = sph(0.4, C.red), ring = shadow(new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.08, 8, 20), mat(C.white)));
+    locked.add(ring); g.add(locked);
+    const backup = sph(0.4, C.gold); g.add(backup);
+    anims.push((t, dt, act) => {
+      const cyc = (t * 0.32) % 1;
+      drops.forEach((b, i) => {
+        const a = i / 9 * Math.PI * 2, rx = Math.cos(a) * 0.9, rz = Math.sin(a) * 0.9;
+        const u = act ? Math.min(1, Math.max(0, cyc * 2.2 - i * 0.12)) : 1;
+        b.position.set(rx * u, lerp(5.2, 1.3 + (i % 3) * 0.25, u), BELT_Z + rz * u - (1 - u) * BELT_Z);
+      });
+      const lu = act ? Math.min(1, cyc * 2) : 1;
+      locked.position.set(lerp(0, 3.6, lu), 4.6 + Math.sin(lu * Math.PI) * 1.2 - lu * 3.4, lerp(0, 3, lu));
+      locked.visible = act; ring.rotation.y += dt * 3;
+      const bu = act ? Math.min(1, Math.max(0, cyc * 2 - 0.9)) : 1;
+      backup.position.set(lerp(-3.6, 0.3, bu), lerp(4.8, 1.9, bu) + Math.sin(bu * Math.PI) * 1.2, lerp(3, BELT_Z, bu));
+    });
+  }
+
+  // 7 收盘复盘
+  { const g = mk('rv', P.rv);
+    const pageL = box(2.3, 0.22, 3, C.white); pageL.position.set(-1.2, 1.2, 0); pageL.rotation.z = 0.18; g.add(pageL);
+    const pageR = box(2.3, 0.22, 3, C.white); pageR.position.set(1.2, 1.2, 0); pageR.rotation.z = -0.18; g.add(pageR);
+    g.add(at(box(0.3, 1.0, 3.1, C.ink), 0, 0.6, 0));
+    const ringG = new THREE.Group(); ringG.position.set(0, 4.6, -0.6); g.add(ringG);
+    const parts = [[C.sky, '大盘'], [C.gold, '风格'], [C.green, '行业'], [C.acc, '选股']];
+    parts.forEach(([c, txt], i) => {
+      const arc = shadow(new THREE.Mesh(new THREE.TorusGeometry(2, 0.5, 10, 20, Math.PI / 2 - 0.06), mat(c)));
+      arc.rotation.z = i * Math.PI / 2; ringG.add(arc);
+      const a = i * Math.PI / 2 + Math.PI / 4;
+      const tag = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.56), new THREE.MeshBasicMaterial({map:textTex(txt, '#10223a', '#ffffff', 128, 60, 34)}));
+      tag.position.set(Math.cos(a) * 3.3, Math.sin(a) * 3.3, 0); ringG.add(tag);
+    });
+    const barA = box(0.9, 1, 0.9, C.acc), barB = box(0.9, 1, 0.9, C.steel);
+    barA.position.set(3.8, 0.5, 1.2); barB.position.set(5.0, 0.5, 1.2); g.add(barA, barB);
+    anims.push((t, dt, act) => {
+      ringG.rotation.z += dt * (act ? 0.5 : 0.1);
+      const ha = act ? 2.2 + Math.sin(t * 1.4) * 0.8 : 1.6, hb = act ? 1.8 + Math.sin(t * 1.4 + 1.5) * 0.6 : 1.4;
+      barA.scale.y = ha; barA.position.y = ha / 2; barB.scale.y = hb; barB.position.y = hb / 2;
+    });
+  }
+
+  // 8 周末学习：跑道 + 回流线
+  { const g = mk('wk', P.wk);
+    const track = shadow(new THREE.Mesh(new THREE.TorusGeometry(4.4, 0.35, 8, 56), mat(C.white)));
+    track.rotation.x = Math.PI / 2; track.scale.set(1, 0.6, 1); g.add(track);
+    const robot = c => { const r = new THREE.Group(); r.add(at(cyl(0.45, 0.55, 1.2, c, 12), 0, 0.6, 0)); r.add(at(sph(0.42, C.white), 0, 1.5, 0)); g.add(r); return r; };
+    const oldR = robot(C.steel), newR = robot(C.acc);
+    g.add(at(cyl(0.08, 0.08, 2.6, C.ink, 6), 4.4, 1.3, 0));
+    g.add(at(box(1.1, 0.7, 0.05, C.gold), 4.95, 2.25, 0));
+    let a1 = 0, a2 = 0.4;
+    anims.push((t, dt, act) => {
+      a1 += dt * (act ? 0.9 : 0.25); a2 += dt * (act ? 1.15 : 0.25);
+      oldR.position.set(Math.cos(a1) * 4.4, 0, Math.sin(a1) * 2.64);
+      newR.position.set(Math.cos(a2) * 4.4, 0, Math.sin(a2) * 2.64);
+    });
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(P.rv[0], 7.5, -0.6), new THREE.Vector3(30, 12, 8), new THREE.Vector3(14, 13, 14),
+      new THREE.Vector3(0, 12, 12), new THREE.Vector3(-8, 10, 6), new THREE.Vector3(P.ex[0], 7.4, -0.5)]);
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 80, 0.16, 8, false), new THREE.MeshBasicMaterial({color:C.acc, transparent:true, opacity:0.55}));
+    scene.add(tube); groups.loop = tube;
+    const end = curve.getPointAt(1), tan = curve.getTangentAt(1);
+    const head = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.2, 12), new THREE.MeshBasicMaterial({color:C.acc}));
+    head.position.copy(end); head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tan.clone().normalize()); scene.add(head);
+    for (let i = 0; i < 9; i++) { const d = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), new THREE.MeshBasicMaterial({color:0xffe0c2})); scene.add(d); loopDots.push(d); }
+    anims.push((t, dt, act) => loopDots.forEach((d, i) => {
+      const u = (((t * (act ? 0.16 : 0.05)) + i / 9) % 1 + 1) % 1;
+      d.position.copy(curve.getPointAt(Math.min(0.999, u)));
+      d.scale.setScalar(act ? 1.2 : 0.7);
+    }));
+  }
+
+  // 9 云端和手机
+  { const g = mk('cloud', P.cloud);
+    [[0, 0, 0, 3], [2.9, 0.3, 0, 2.3], [-2.9, 0.2, 0, 2.3], [1.2, 1.7, 0, 2.1], [-1.4, 1.5, 0, 1.9], [0, 0.1, 1.3, 2]].forEach(([x, y, z, r]) => {
+      const s = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 12), mat(0xf4f8fc, {flatShading:false})); s.position.set(x, y, z); g.add(s);
+    });
+    const dash = new THREE.LineDashedMaterial({color:0xffffff, dashSize:0.8, gapSize:0.6});
+    [P.wh, P.ex, P.pm, P.rv].forEach(p => {
+      const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(P.cloud[0], P.cloud[1] - 2, P.cloud[2]), new THREE.Vector3(p[0], 7, p[2])]);
+      const line = new THREE.Line(geo, dash); line.computeLineDistances(); scene.add(line);
+    });
+    anims.push((t, dt, act) => { g.position.y = P.cloud[1] + Math.sin(t * 0.8) * 0.5; g.scale.setScalar(act ? 1.08 : 1); });
+  }
+  { const g = mk('phone', P.phone);
+    const body = box(1.9, 3.5, 0.25, C.ink); body.position.y = 2.4; body.rotation.y = -0.4; g.add(body);
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 3.0), new THREE.MeshBasicMaterial({color:C.sky}));
+    screen.position.z = 0.14; body.add(screen);
+    const note = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.55), new THREE.MeshBasicMaterial({map:textTex('报警', '#ff7a1a', '#ffffff', 128, 50, 32)}));
+    note.position.set(0, 0.95, 0.16); body.add(note);
+    anims.push((t, dt, act) => { const s = act ? 1 + Math.abs(Math.sin(t * 4)) * 0.25 : 1; note.scale.set(s, s, 1); });
+  }
+
+  // 10 谁在干活：指挥塔（Claude）和车间（Codex）
+  { const g = mk('tower', P.tower);
+    g.add(at(cyl(0.6, 1.0, 8, C.white, 12), 0, 4, 0));
+    g.add(at(box(2.4, 1.4, 2.4, C.sky), 0, 8.6, 0));
+    const beacon = new THREE.Mesh(new THREE.ConeGeometry(1.2, 6, 16, 1, true), new THREE.MeshBasicMaterial({color:0xffe08a, transparent:true, opacity:0.28, side:THREE.DoubleSide}));
+    beacon.rotation.z = Math.PI / 2; beacon.position.set(3, 0, 0);
+    const pivot = new THREE.Group(); pivot.position.y = 9.6; pivot.add(beacon); g.add(pivot);
+    g.add(at(sph(0.35, C.gold), 0, 9.6, 0));
+    anims.push((t, dt, act) => { pivot.rotation.y += dt * (act ? 1.6 : 0.5); });
+  }
+  { const g = mk('shop', P.shop);
+    g.add(at(box(4.6, 2.6, 3.6, C.navy), 0, 1.3, 0));
+    const s = new THREE.Shape(); s.moveTo(-2.6, 0); s.lineTo(2.6, 0); s.lineTo(0, 1.4); s.closePath();
+    const rg = new THREE.ExtrudeGeometry(s, {depth:4, bevelEnabled:false}); rg.translate(0, 0, -2);
+    g.add(at(shadow(new THREE.Mesh(rg, mat(C.green))), 0, 2.6, 0));
+    const hammer = new THREE.Group(); hammer.position.set(2.9, 1.6, 1.4);
+    hammer.add(at(box(0.18, 1.6, 0.18, 0x8a5a2b), 0, 0.8, 0)); hammer.add(at(box(0.8, 0.4, 0.4, C.steel), 0, 1.6, 0)); g.add(hammer);
+    anims.push((t, dt, act) => { hammer.rotation.z = act ? Math.sin(t * 6) * 0.7 - 0.3 : -0.3; });
+  }
+
+  // 传送带上的股票小球：前段 36 只，挑出来的 10 只继续往后走
+  { const flowA = [], flowB = [];
+    for (let i = 0; i < 36; i++) { const b = sph(0.4, IND[i % 5]); scene.add(b); flowA.push({m:b, u:i / 36}); }
+    for (let i = 0; i < 10; i++) { const b = sph(0.42, C.acc); scene.add(b); flowB.push({m:b, u:i / 10}); }
+    anims.push((t, dt) => {
+      flowA.forEach(o => { o.u = (o.u + dt * 0.028) % 1; o.m.position.set(lerp(P.wh[0] + 4, P.pm[0] - 2.5, o.u), BELT_Y + 0.4, BELT_Z + Math.sin(o.u * 40) * 0.3); });
+      flowB.forEach(o => { o.u = (o.u + dt * 0.04) % 1; o.m.position.set(lerp(P.pm[0] + 2.5, P.buy[0] - 2, o.u), BELT_Y + 0.42, BELT_Z); });
+    });
+  }
+
+  // 站名标签（HTML，字清楚）
+  const LABELS = [['wh', '数据仓库', 8], ['fx', '指标工厂', 8.2], ['ex', '专家打分', 6.4], ['pm', '组合经理', 7.6], ['am', '早盘调仓', 7.8],
+    ['buy', '开盘买入', 8.2], ['rv', '收盘复盘', 7.9], ['wk', '周末学习：新旧比赛', 3.4], ['cloud', '云端自动运行', 4.2], ['phone', '手机提醒', 4.9],
+    ['tower', '指挥塔：Claude', 10.8], ['shop', '车间：Codex', 5]];
+  const box2 = $('labels');
+  labels = LABELS.map(([k, txt, y]) => {
+    const el = document.createElement('div'); el.className = 'lab'; el.textContent = txt; box2.appendChild(el);
+    return {k, el, y};
+  });
+}
+
+// ---------- 镜头 ----------
+const fit = () => {
+  if (!ok) return 1;
+  const a = camera.aspect || 1.6;
+  return Math.max(1, 1.55 / a);
+};
+const camFor = s => {
+  if (s.k === 'all') return {p:[2, 30 * fit(), 47 * fit()], l:[2, 1, 6]};
+  if (s.k === 'team') return {p:[-12, 16 * fit(), 40 * fit()], l:[-24, 3, 14]};
+  if (s.k === 'cloud') return {p:[24, 22 * fit(), 34 * fit()], l:[20, 8, -2]};
+  if (s.k === 'wk') return {p:[10, 20 * fit(), 40 * fit()], l:[4, 5, 10]};
+  const g = groups[s.k], x = g ? g.position.x : 0;
+  return {p:[x + 6 * fit(), 10 * fit(), 21 * fit()], l:[x, 2.6, 1]};
+};
+const startTween = () => {
+  if (!ok) return;
+  const c = camFor(STEPS[cur]);
+  const target = controls ? controls.target : new THREE.Vector3(2, 2, 4);
+  if (reduce) {
+    camera.position.set(c.p[0], c.p[1], c.p[2]); target.set(c.l[0], c.l[1], c.l[2]);
+    if (!controls) camera.lookAt(target);
+    return;
+  }
+  Object.assign(tween, {on:true, t:0, p0:camera.position.clone(), p1:new THREE.Vector3(c.p[0], c.p[1], c.p[2]), l0:target.clone(), l1:new THREE.Vector3(c.l[0], c.l[1], c.l[2])});
+  if (controls) controls.enabled = false;
+};
+
+const go = i => {
+  cur = (i + STEPS.length) % STEPS.length;
+  const s = STEPS[cur];
+  $('stepNo').textContent = cur === 0 ? '全景' : `第 ${cur} 步 / 共 ${STEPS.length - 1} 步`;
+  $('stepTitle').textContent = s.title;
+  $('stepText').textContent = s.text;
+  const why = $('stepWhy');
+  why.textContent = '';
+  if (s.why) { const b = document.createElement('b'); b.textContent = s.whyLabel || '为什么：'; why.appendChild(b); why.appendChild(document.createTextNode(s.why)); }
+  $('clock').textContent = s.clock;
+  dots.querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j === cur));
+  active.clear(); s.hi.forEach(k => active.add(k));
+  labels.forEach(L => L.el.classList.toggle('on', active.has(L.k)));
+  stepStart = clockT;
+  startTween();
+};
+
+$('prev').addEventListener('click', () => go(cur - 1));
+$('next').addEventListener('click', () => go(cur + 1));
+$('play').addEventListener('click', () => {
+  playing = !playing; $('play').textContent = playing ? '暂停' : '自动播放';
+  if (playing) { if (cur === STEPS.length - 1) go(0); else stepStart = clockT; }
+});
+dots.addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(+b.dataset.i); });
+addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') go(cur + 1);
+  if (e.key === 'ArrowLeft') go(cur - 1);
+});
+
+// ---------- 尺寸和主循环 ----------
+const resize = () => {
+  if (!ok) return;
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / Math.max(h, 1); camera.updateProjectionMatrix();
+};
+if (ok) {
+  const ro = new ResizeObserver(() => { resize(); startTween(); });
+  ro.observe(stage);
+  resize();
+}
+
+const v = ok ? new THREE.Vector3() : null;
+let last = null;
+const ease = u => u < 0.5 ? 4 * u * u * u : 1 - ((-2 * u + 2) ** 3) / 2;
+const loop = now => {
+  requestAnimationFrame(loop);
+  if (last === null || document.hidden) { last = now; return; }
+  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
+  clockT += dt;
+  if (playing && clockT - stepStart > 8) go(cur + 1);
+  if (!ok) return;
+  const t = reduce ? 0 : clockT, d = reduce ? 0 : dt;
+  anims.forEach(f => f(t, d));
+  // 时间（白天/夜晚）渐变
+  const T = TOD[STEPS[cur].tod], TC = TODC[STEPS[cur].tod], k = Math.min(1, dt * 2);
+  todNow.bg.lerp(TC.bg, k); todNow.sky.lerp(TC.sky, k);
+  todNow.ground.lerp(TC.ground, k); todNow.sun.lerp(TC.sun, k);
+  todNow.hi += (T.hi - todNow.hi) * k; todNow.si += (T.si - todNow.si) * k;
+  for (let i = 0; i < 3; i++) todNow.pos[i] += (T.pos[i] - todNow.pos[i]) * k;
+  scene.background.copy(todNow.bg); scene.fog.color.copy(todNow.bg);
+  hemi.color.copy(todNow.sky); hemi.groundColor.copy(todNow.ground); hemi.intensity = todNow.hi;
+  sun.color.copy(todNow.sun); sun.intensity = todNow.si; sun.position.set(todNow.pos[0], todNow.pos[1], todNow.pos[2]);
+  const dist = camera.position.length();
+  scene.fog.near = dist * 1.2; scene.fog.far = dist * 3;
+  // 镜头移动
+  const target = controls ? controls.target : null;
+  if (tween.on) {
+    tween.t += dt / tween.dur; const u = ease(Math.min(1, tween.t));
+    camera.position.lerpVectors(tween.p0, tween.p1, u);
+    if (target) target.lerpVectors(tween.l0, tween.l1, u); else camera.lookAt(tween.l1);
+    if (tween.t >= 1) { tween.on = false; if (controls) controls.enabled = true; }
+  }
+  if (controls) controls.update();
+  renderer.render(scene, camera);
+  // 标签位置
+  const w = stage.clientWidth, h = stage.clientHeight;
+  labels.forEach(L => {
+    const g = groups[L.k]; if (!g) return;
+    v.set(g.position.x, g.position.y + L.y, g.position.z).project(camera);
+    const show = v.z < 1 && v.x > -1.1 && v.x < 1.1 && v.y > -1.1 && v.y < 1.1;
+    L.el.style.display = show ? '' : 'none';
+    if (show) L.el.style.transform = `translate(-50%,-100%) translate(${((v.x + 1) / 2 * w).toFixed(1)}px,${((1 - v.y) / 2 * h).toFixed(1)}px)`;
+  });
+};
+
+// 动画函数要知道“当前这一站是不是被选中”：给每个动画记住它属于哪一站
+if (ok) {
+  const owner = ['wh', 'fx', 'ex', 'pm', 'am', 'buy', 'rv', 'wk', 'loop', 'cloud', 'phone', 'tower', 'shop', 'flow'];
+  const wrapped = anims.map((f, i) => (t, dt) => f(t, dt, active.has(owner[i]) || (owner[i] === 'loop' && active.has('wk'))));
+  anims.length = 0; wrapped.forEach(f => anims.push(f));
+}
+go(0);
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
