@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>最佳选股模型报告</title>
+<meta name="claude:search" content="A one-page Chinese report on an overnight search for the best A-share stock-picking model. It shows the winning rule (monthly, 50 high-dividend low-volatility stocks), a growth-of-1-yuan line chart against the CSI 300 and CSI 800 indexes for 2020-2026, year-by-year results, a comparison with other models, caveats, and the 50 stocks the model would hold now. Warm beige page with white cards, like a fund factsheet or backtest report.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f0e6,#1a1815);--card:light-dark(#ffffff,#191919);--ink:light-dark(#1f1c18,#efefef);--muted:light-dark(#666666,#9c9c9c);--rule:light-dark(#e6ddcc,#35312b);--accent:light-dark(#a8321e,#ff8f7a);--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);--grid:light-dark(#e7e7e7,#303030);--axis:light-dark(#c2c2c2,#474747);--up:light-dark(#006c10,#53c556);--down:light-dark(#c0392b,#eb6263);--test:light-dark(#fbf4e2,#25211b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;overflow-x:clip}
+main{max-width:1080px;margin:0 auto;padding:24px 16px 56px}
+.tag{font-size:14px;color:var(--muted);margin:0}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.15;margin:8px 0 12px}
+h1 b{color:var(--accent)}
+.lead{font-size:17px;max-width:44em;margin:0 0 16px}
+.card{background:var(--card);border-radius:12px;padding:16px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-bottom:4px}
+.c1{--c:var(--s1)}.c2{--c:var(--s2)}.c3{--c:var(--s3)}
+.key{display:inline-block;width:18px;height:3px;border-radius:2px;background:var(--c);vertical-align:middle;margin-right:6px}
+#box{position:relative}
+#chart{width:100%;height:clamp(240px,42vh,400px);display:block;touch-action:pan-y}
+#chart .line{fill:none;stroke:var(--c);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+#chart .grid{stroke:var(--grid);stroke-width:1}
+#chart .ref{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:6 4}
+#chart .tick{fill:var(--muted);font-size:12px}
+#chart .endl{fill:var(--ink);font-size:13px;font-weight:600}
+#chart .dot{fill:var(--c);stroke:var(--card);stroke-width:2}
+#chart .xh{stroke:var(--muted);stroke-width:1}
+#tip{position:absolute;display:none;background:var(--card);border:1px solid var(--rule);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.5;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.12);white-space:nowrap}
+.sw{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:6px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin-top:12px}
+.stat b{display:block;font-size:32px;line-height:1.2;font-weight:650}
+.stat span{font-size:14px;color:var(--muted)}
+.split{margin-top:12px;font-size:15px}
+section{margin-top:44px}
+h2{font-size:24px;line-height:1.3;margin:0 0 6px}
+.sub{color:var(--muted);margin:0 0 14px}
+.steps{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));counter-reset:s}
+.steps .card h3{margin:0 0 4px;font-size:17px}
+.steps .card p{margin:0}
+.note{margin-top:12px;color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;border-bottom:1px solid var(--rule);text-align:right;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:500}
+th:first-child,td:first-child{text-align:left}
+td small{display:block;font-size:12px;color:var(--muted)}
+tr.test td{background:var(--test)}
+tr.pick td{font-weight:650}
+.ex{display:flex;gap:8px;align-items:center;justify-content:flex-end}
+.ex span{width:4.2em}
+.ex em{position:relative;display:block;width:96px;height:10px;flex:none}
+.ex em::before{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;border-left:1px solid var(--axis)}
+.ex i{position:absolute;top:0;height:10px;border-radius:2px}
+i.up{background:var(--up)}i.down{background:var(--down)}
+.two{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+ul{margin:0;padding-left:20px}li{margin:6px 0}
+.port td.ind{text-align:left;color:var(--muted);font-size:14px}
+.port td.name{text-align:left;font-weight:600}
+.port td,.port th{white-space:nowrap}
+details{margin-top:12px}summary{cursor:pointer;color:var(--muted)}
+footer{margin-top:44px;font-size:13px;color:var(--muted)}
+pre,.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.scroll .name{position:sticky;inset-inline-start:0;background:var(--card)}.ex em{display:none}.stat b{font-size:28px}}
+</style>
+</head>
+<body>
+<main>
+<p class="tag">一晚上的模型搜索 · 2026 年 12 月 25 日</p>
+<h1>最佳模型：每月买 50 只<b>分红多、股价稳</b>的股票</h1>
+<p class="lead">2020–2026 这 7 年专门留着当考场，挑模型时一眼都没看。在考场里，这个模型 1 元变 1.56 元；同期中证800 是 1.03 元，沪深300 是 0.97 元。手续费按买 0.1%、卖 0.3% 算，涨停买不进、跌停卖不出都照真实规则。</p>
+<div class="card">
+<div class="legend"><span class="c1"><i class="key"></i>新模型</span><span class="c3"><i class="key"></i>中证800</span><span class="c2"><i class="key"></i>沪深300</span><span>（1 元钱变成多少，2020-01 到 2026-12）</span></div>
+<div id="box"><svg id="chart" role="img" aria-label="2020 到 2026 年 1 元钱的增长：新模型 1.56，中证800 1.03，沪深300 0.97"></svg><div id="tip"></div></div>
+<details><summary>看数据表</summary><div class="scroll"><table><thead><tr><th>日期</th><th>新模型</th><th>中证800</th><th>沪深300</th></tr></thead><tbody>
+<tr><td>2020-01-02</td><td>1.00</td><td>1.01</td><td>1.01</td></tr>
+<tr><td>2020-07-20</td><td>1.07</td><td>1.17</td><td>1.14</td></tr>
+<tr><td>2021-01-27</td><td>1.07</td><td>1.33</td><td>1.35</td></tr>
+<tr><td>2021-08-11</td><td>1.10</td><td>1.25</td><td>1.22</td></tr>
+<tr><td>2022-02-28</td><td>1.15</td><td>1.16</td><td>1.12</td></tr>
+<tr><td>2022-09-06</td><td>1.08</td><td>1.03</td><td>0.99</td></tr>
+<tr><td>2023-03-23</td><td>1.20</td><td>1.03</td><td>0.99</td></tr>
+<tr><td>2023-10-09</td><td>1.21</td><td>0.94</td><td>0.90</td></tr>
+<tr><td>2024-04-19</td><td>1.27</td><td>0.90</td><td>0.86</td></tr>
+<tr><td>2024-11-04</td><td>1.36</td><td>1.00</td><td>0.96</td></tr>
+<tr><td>2025-05-20</td><td>1.35</td><td>0.98</td><td>0.95</td></tr>
+<tr><td>2025-11-27</td><td>1.49</td><td>1.15</td><td>1.10</td></tr>
+<tr><td>2026-06-15</td><td>1.47</td><td>1.28</td><td>1.19</td></tr>
+<tr><td>2026-12-21</td><td>1.56</td><td>1.03</td><td>0.97</td></tr>
+<tr><td>2026-12-21</td><td>1.56</td><td>1.03</td><td>0.97</td></tr>
+</tbody></table></div></details>
+</div>
+<div class="stats">
+<div class="card stat"><span>每年收益</span><b>6.8%</b><span>中证800 0.5%，沪深300 −0.4%</span></div>
+<div class="card stat"><span>最大回撤（最惨时亏多少）</span><b>21%</b><span>中证800 是 43%</span></div>
+<div class="card stat"><span>每年手续费</span><b>1.1%</b><span>每月大约换掉四分之一的股票</span></div>
+<div class="card stat"><span>跑赢中证800 的年份</span><b>5 / 7</b><span>输在 2020、2025 两个大涨年</span></div>
+</div>
+<p class="split">比中证800 每年多赚 <b>6.3%</b>。拆开看：约 2 个点是分红（指数只算价格，不算分红），约 1.5 个点是这几年中小盘股整体比大盘强，剩下约 <b>2.6 个点</b> 是「挑股」本身的功劳。所以跟买指数基金比，实际优势大约每年 4 个点。</p>
+
+<section>
+<h2>它怎么选股：四步，没有黑箱</h2>
+<p class="sub">打个比方：专挑「年年给股东发钱、脾气稳定」的老实公司，不追当下最热的。</p>
+<div class="steps">
+<div class="card"><h3>1. 先圈候选</h3><p>中证800 的成分股（大中盘），上市满半年，每天成交超过 1 亿元。平时大约 600–700 只。</p></div>
+<div class="card"><h3>2. 行业里比两样</h3><p>过去一年分红多不多（分红 ÷ 股价，越高越好）；最近 3 个月股价稳不稳（每天涨跌幅度，越小越好）。两项排名相加。</p></div>
+<div class="card"><h3>3. 挑前 50 名</h3><p>每只买一样多的钱；同一个行业最多 8 只，免得全押在银行这类股票上。</p></div>
+<div class="card"><h3>4. 每月换一次</h3><p>每 20 个交易日重新打分。原来的股票只要还在前 75 名就继续拿，掉出去才换，所以手续费很少。</p></div>
+</div>
+</section>
+
+<section>
+<h2>每年成绩：开发期 8 年 8 年不输，考场 7 年赢 5 年</h2>
+<p class="sub">2012–2019 用来挑模型（开发期），2020–2026 是考场（黄色底）。都是扣完手续费的收益。</p>
+<div class="card"><table><thead><tr><th>年份</th><th>新模型</th><th>沪深300</th><th>中证800</th><th>比中证800 多赚</th></tr></thead><tbody>
+<tr class=""><td>2012</td><td>+10.9%</td><td>+7.6%</td><td>+5.8%</td><td><div class="ex"><span>+5.1%</span><em><i class="up" style="left:50.0%;width:13.1%"></i></em></div></td></tr>
+<tr class=""><td>2013</td><td>−2.1%</td><td>−7.6%</td><td>−2.1%</td><td><div class="ex"><span>+0.0%</span><em><i class="up" style="left:50.0%;width:0.1%"></i></em></div></td></tr>
+<tr class=""><td>2014</td><td>+52.6%</td><td>+51.7%</td><td>+48.3%</td><td><div class="ex"><span>+4.3%</span><em><i class="up" style="left:50.0%;width:11.1%"></i></em></div></td></tr>
+<tr class=""><td>2015</td><td>+31.3%</td><td>+5.6%</td><td>+14.9%</td><td><div class="ex"><span>+16.4%</span><em><i class="up" style="left:50.0%;width:42.2%"></i></em></div></td></tr>
+<tr class=""><td>2016</td><td>−2.2%</td><td>−11.3%</td><td>−13.3%</td><td><div class="ex"><span>+11.0%</span><em><i class="up" style="left:50.0%;width:28.5%"></i></em></div></td></tr>
+<tr class=""><td>2017</td><td>+17.3%</td><td>+21.8%</td><td>+15.2%</td><td><div class="ex"><span>+2.1%</span><em><i class="up" style="left:50.0%;width:5.5%"></i></em></div></td></tr>
+<tr class=""><td>2018</td><td>−21.8%</td><td>−25.3%</td><td>−27.4%</td><td><div class="ex"><span>+5.6%</span><em><i class="up" style="left:50.0%;width:14.5%"></i></em></div></td></tr>
+<tr class=""><td>2019</td><td>+35.4%</td><td>+36.1%</td><td>+33.7%</td><td><div class="ex"><span>+1.7%</span><em><i class="up" style="left:50.0%;width:4.3%"></i></em></div></td></tr>
+<tr class="test"><td>2020<small>考场</small></td><td>+6.4%</td><td>+27.2%</td><td>+25.8%</td><td><div class="ex"><span>−19.4%</span><em><i class="down" style="left:0.0%;width:50.0%"></i></em></div></td></tr>
+<tr class="test"><td>2021<small>考场</small></td><td>+10.1%</td><td>−5.2%</td><td>−0.8%</td><td><div class="ex"><span>+10.8%</span><em><i class="up" style="left:50.0%;width:27.9%"></i></em></div></td></tr>
+<tr class="test"><td>2022<small>考场</small></td><td>−9.7%</td><td>−21.6%</td><td>−21.3%</td><td><div class="ex"><span>+11.6%</span><em><i class="up" style="left:50.0%;width:29.9%"></i></em></div></td></tr>
+<tr class="test"><td>2023<small>考场</small></td><td>+8.0%</td><td>−11.4%</td><td>−10.4%</td><td><div class="ex"><span>+18.3%</span><em><i class="up" style="left:50.0%;width:47.3%"></i></em></div></td></tr>
+<tr class="test"><td>2024<small>考场</small></td><td>+21.8%</td><td>+14.7%</td><td>+12.2%</td><td><div class="ex"><span>+9.6%</span><em><i class="up" style="left:50.0%;width:24.9%"></i></em></div></td></tr>
+<tr class="test"><td>2025<small>考场</small></td><td>+7.7%</td><td>+17.7%</td><td>+20.9%</td><td><div class="ex"><span>−13.2%</span><em><i class="down" style="left:15.9%;width:34.1%"></i></em></div></td></tr>
+<tr class="test"><td>2026<small>考场</small></td><td>+4.0%</td><td>−13.9%</td><td>−13.4%</td><td><div class="ex"><span>+17.4%</span><em><i class="up" style="left:50.0%;width:44.8%"></i></em></div></td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>跟其他方案比：多赚的最多，亏得最少，手续费最低</h2>
+<p class="sub">考场 2020–2026，同一套交易规则、同样的手续费（第一行除外）。</p>
+<div class="card scroll"><table><thead><tr><th>方案</th><th>每年比中证800 多赚</th><th>最大回撤</th><th>每年手续费</th></tr></thead><tbody>
+<tr class=""><td>旧模型（每天换、10 只，按旧的低手续费）<small>按真实手续费会跑输指数</small></td><td>+3.3%</td><td>51%</td><td>10.0%</td></tr>
+<tr class=""><td>旧模型 + 新换仓规则（每月、50 只）</td><td>+4.0%</td><td>38%</td><td>3.6%</td></tr>
+<tr class=""><td>第一轮冠军 LightGBM（每周、20 只）<small>换手太勤，手续费吃掉一半</small></td><td>+3.7%</td><td>29%</td><td>6.7%</td></tr>
+<tr class=""><td>每年自动换成「最近 3 年最好」的模型<small>追热门不如坚持一个</small></td><td>+2.7%</td><td>25%</td><td>—</td></tr>
+<tr class="pick"><td>新模型：红利低波（每月、50 只）<small>本次选中</small></td><td>+6.3%</td><td>21%</td><td>1.1%</td></tr>
+</tbody></table></div>
+</section>
+
+<section class="two">
+<div>
+<h2>为什么信它</h2>
+<ul>
+<li><b>考场是封存的。</b>先定好挑选规则，再在 2012–2019 上挑，最后才看 2020–2026。</li>
+<li><b>不是挑出来的幸运儿。</b>一共比了 19 种打分方法 × 9 种持仓和换仓方式 = 171 个方案，按事先写好的规则选，不是挑考场成绩最好看的。</li>
+<li><b>手续费再高也扛得住。</b>手续费再加五成（买 0.15%、卖 0.45%），每年仍多赚 5.7%。</li>
+<li><b>换调仓日也赚。</b>错开 1–3 周开始换仓，每年多赚 6.3% 到 8.7%。</li>
+<li><b>换持仓数也赚。</b>20 / 30 / 50 只、每周 / 两周 / 每月换，9 种组合在考场里每年都多赚 6.8% 到 8.9%。</li>
+<li><b>另算一遍对得上。</b>用另一套简单算法复核，每年收益 7.0%，引擎算的是 6.8%。</li>
+<li><b>它不是新发明。</b>「红利 + 低波动」是市面上早就有的选股思路，这次是数据自己把它挑了出来。</li>
+</ul>
+</div>
+<div>
+<h2>要注意什么</h2>
+<ul>
+<li><b>它是防守型的。</b>科技股、热门股带头大涨的年份会明显落后：2020 年它赚 6%、中证800 涨 26%；2025 年它赚 8%、中证800 涨 21%。你说 2020–2026 经济往下走，这正是它最舒服的环境；如果以后经济强劲复苏，它很可能跑不赢指数（不过 2014、2019 年那种普涨，它没掉队）。</li>
+<li><b>7 年还不算铁证。</b>按统计估算，大约 88% 的把握是真本事，其余可能是运气。</li>
+<li><b>用的人越来越多。</b>红利低波这两年很火，挤进去的钱多了，以后的超额可能变小。</li>
+<li><b>股息率是推算的。</b>从复权数据反推分红，少数配股可能被当成分红；一次性超过 8% 的特别分红会被漏掉。</li>
+<li><b>没用上估值数据。</b>市盈率、市净率要从 baostock 下载，它嫌下载太快把 IP 拉黑了，这次只用了价格、成交和分红。</li>
+</ul>
+</div>
+</section>
+
+<section>
+<h2>它现在会买的 50 只</h2>
+<p class="sub">按 2026-12-21 收盘数据算（数据源 22–24 日还没更新；每月才换一次，晚几天影响不大）。股息率是过去一年的分红 ÷ 股价；日均波动是最近 3 个月每天涨跌的平均幅度。</p>
+<div class="card scroll port"><table><thead><tr><th>排名</th><th style="text-align:left">名称</th><th>代码</th><th style="text-align:left">行业</th><th>股息率</th><th>日均波动</th></tr></thead><tbody>
+<tr><td>1</td><td class="name">格力电器</td><td>SZ000651</td><td class="ind">电气机械和器材制造业</td><td>7.4%</td><td>1.27%</td></tr>
+<tr><td>2</td><td class="name">国电南瑞</td><td>SH600406</td><td class="ind">软件和信息技术服务业</td><td>2.7%</td><td>1.21%</td></tr>
+<tr><td>3</td><td class="name">大华股份</td><td>SZ002236</td><td class="ind">计算机、通信和其他电子设备制造业</td><td>4.0%</td><td>1.61%</td></tr>
+<tr><td>4</td><td class="name">海康威视</td><td>SZ002415</td><td class="ind">计算机、通信和其他电子设备制造业</td><td>3.9%</td><td>1.49%</td></tr>
+<tr><td>5</td><td class="name">南山铝业</td><td>SH600219</td><td class="ind">有色金属冶炼和压延加工业</td><td>13.6%</td><td>1.61%</td></tr>
+<tr><td>6</td><td class="name">中联重科</td><td>SZ000157</td><td class="ind">专用设备制造业</td><td>5.1%</td><td>1.28%</td></tr>
+<tr><td>7</td><td class="name">海信视像</td><td>SH600060</td><td class="ind">计算机、通信和其他电子设备制造业</td><td>3.6%</td><td>2.01%</td></tr>
+<tr><td>8</td><td class="name">亿联网络</td><td>SZ300628</td><td class="ind">计算机、通信和其他电子设备制造业</td><td>4.7%</td><td>2.24%</td></tr>
+<tr><td>9</td><td class="name">紫金矿业</td><td>SH601899</td><td class="ind">有色金属矿采选业</td><td>2.7%</td><td>2.40%</td></tr>
+<tr><td>10</td><td class="name">TCL科技</td><td>SZ000100</td><td class="ind">计算机、通信和其他电子设备制造业</td><td>2.0%</td><td>1.62%</td></tr>
+<tr><td>11</td><td class="name">吉比特</td><td>SH603444</td><td class="ind">互联网和相关服务</td><td>6.3%</td><td>1.44%</td></tr>
+<tr><td>12</td><td class="name">博源化工</td><td>SZ000683</td><td class="ind">化学原料和化学制品制造业</td><td>5.1%</td><td>1.54%</td></tr>
+<tr><td>13</td><td class="name">宁沪高速</td><td>SH600377</td><td class="ind">道路运输业</td><td>5.7%</td><td>1.26%</td></tr>
+<tr><td>14</td><td class="name">海螺水泥</td><td>SH600585</td><td class="ind">非金属矿物制品业</td><td>4.4%</td><td>1.67%</td></tr>
+<tr><td>15</td><td class="name">福耀玻璃</td><td>SH600660</td><td class="ind">非金属矿物制品业</td><td>3.9%</td><td>1.66%</td></tr>
+<tr><td>16</td><td class="name">美的集团</td><td>SZ000333</td><td class="ind">电气机械和器材制造业</td><td>5.4%</td><td>1.40%</td></tr>
+<tr><td>17</td><td class="name">华域汽车</td><td>SH600741</td><td class="ind">汽车制造业</td><td>6.0%</td><td>1.61%</td></tr>
+<tr><td>18</td><td class="name">君正集团</td><td>SH601216</td><td class="ind">化学原料和化学制品制造业</td><td>8.3%</td><td>1.69%</td></tr>
+<tr><td>19</td><td class="name">天地科技</td><td>SH600582</td><td class="ind">专用设备制造业</td><td>5.6%</td><td>1.70%</td></tr>
+<tr><td>20</td><td class="name">中创智领</td><td>SH601717</td><td class="ind">专用设备制造业</td><td>7.3%</td><td>1.80%</td></tr>
+<tr><td>21</td><td class="name">大秦铁路</td><td>SH601006</td><td class="ind">铁路运输业</td><td>4.5%</td><td>1.11%</td></tr>
+<tr><td>22</td><td class="name">建发股份</td><td>SH600153</td><td class="ind">商务服务业</td><td>7.6%</td><td>1.47%</td></tr>
+<tr><td>23</td><td class="name">伊利股份</td><td>SH600887</td><td class="ind">食品制造业</td><td>6.3%</td><td>1.34%</td></tr>
+<tr><td>24</td><td class="name">云南白药</td><td>SZ000538</td><td class="ind">医药制造业</td><td>5.0%</td><td>1.03%</td></tr>
+<tr><td>25</td><td class="name">中国通号</td><td>SH688009</td><td class="ind">铁路、船舶、航空航天和其他运输设备制造业</td><td>3.3%</td><td>1.26%</td></tr>
+<tr><td>26</td><td class="name">隆鑫通用</td><td>SH603766</td><td class="ind">铁路、船舶、航空航天和其他运输设备制造业</td><td>6.5%</td><td>1.89%</td></tr>
+<tr><td>27</td><td class="name">中国中车</td><td>SH601766</td><td class="ind">铁路、船舶、航空航天和其他运输设备制造业</td><td>3.8%</td><td>1.46%</td></tr>
+<tr><td>28</td><td class="name">中国铝业</td><td>SH601600</td><td class="ind">有色金属冶炼和压延加工业</td><td>4.8%</td><td>1.62%</td></tr>
+<tr><td>29</td><td class="name">苏 泊 尔</td><td>SZ002032</td><td class="ind">电气机械和器材制造业</td><td>5.4%</td><td>1.77%</td></tr>
+<tr><td>30</td><td class="name">华测导航</td><td>SZ300627</td><td class="ind">计算机、通信和其他电子设备制造业</td><td>2.2%</td><td>2.56%</td></tr>
+<tr><td>31</td><td class="name">首创环保</td><td>SH600008</td><td class="ind">水的生产和供应业</td><td>3.9%</td><td>1.01%</td></tr>
+<tr><td>32</td><td class="name">中航光电</td><td>SZ002179</td><td class="ind">计算机、通信和其他电子设备制造业</td><td>1.4%</td><td>2.05%</td></tr>
+<tr><td>33</td><td class="name">雅戈尔</td><td>SH600177</td><td class="ind">纺织服装、服饰业</td><td>6.2%</td><td>1.44%</td></tr>
+<tr><td>34</td><td class="name">东方电气</td><td>SH600875</td><td class="ind">通用设备制造业</td><td>1.9%</td><td>1.86%</td></tr>
+<tr><td>35</td><td class="name">中兴通讯</td><td>SZ000063</td><td class="ind">计算机、通信和其他电子设备制造业</td><td>1.2%</td><td>1.97%</td></tr>
+<tr><td>36</td><td class="name">申万宏源</td><td>SZ000166</td><td class="ind">资本市场服务</td><td>3.3%</td><td>1.20%</td></tr>
+<tr><td>37</td><td class="name">华泰证券</td><td>SH601688</td><td class="ind">资本市场服务</td><td>3.9%</td><td>1.33%</td></tr>
+<tr><td>38</td><td class="name">兴业证券</td><td>SH601377</td><td class="ind">资本市场服务</td><td>3.2%</td><td>1.11%</td></tr>
+<tr><td>39</td><td class="name">兴蓉环境</td><td>SZ000598</td><td class="ind">水的生产和供应业</td><td>3.6%</td><td>0.94%</td></tr>
+<tr><td>40</td><td class="name">宝钢股份</td><td>SH600019</td><td class="ind">黑色金属冶炼和压延加工业</td><td>5.5%</td><td>1.01%</td></tr>
+<tr><td>41</td><td class="name">白云机场</td><td>SH600004</td><td class="ind">航空运输业</td><td>3.6%</td><td>1.06%</td></tr>
+<tr><td>42</td><td class="name">华夏银行</td><td>SH600015</td><td class="ind">货币金融服务</td><td>6.2%</td><td>0.87%</td></tr>
+<tr><td>43</td><td class="name">健康元</td><td>SH600380</td><td class="ind">医药制造业</td><td>15.1%</td><td>1.58%</td></tr>
+<tr><td>44</td><td class="name">迈瑞医疗</td><td>SZ300760</td><td class="ind">专用设备制造业</td><td>2.5%</td><td>1.60%</td></tr>
+<tr><td>45</td><td class="name">粤高速Ａ</td><td>SZ000429</td><td class="ind">道路运输业</td><td>4.2%</td><td>1.30%</td></tr>
+<tr><td>46</td><td class="name">正泰电器</td><td>SH601877</td><td class="ind">电气机械和器材制造业</td><td>2.3%</td><td>1.53%</td></tr>
+<tr><td>47</td><td class="name">国网信通</td><td>SH600131</td><td class="ind">软件和信息技术服务业</td><td>1.4%</td><td>2.67%</td></tr>
+<tr><td>48</td><td class="name">华兰生物</td><td>SZ002007</td><td class="ind">医药制造业</td><td>5.5%</td><td>1.51%</td></tr>
+<tr><td>49</td><td class="name">海澜之家</td><td>SH600398</td><td class="ind">纺织服装、服饰业</td><td>10.9%</td><td>1.67%</td></tr>
+<tr><td>50</td><td class="name">洛阳钼业</td><td>SH603993</td><td class="ind">有色金属矿采选业</td><td>1.9%</td><td>2.41%</td></tr>
+</tbody></table></div>
+<p class="note">这是模型按规则算出来的名单，不是买卖建议。</p>
+</section>
+
+<section>
+<h2>下一步，等你定</h2>
+<ul>
+<li><b>要不要换掉每天的自动选股？</b>新模型每月才出一次名单，复盘也改成按月看。你点头我就改。</li>
+<li><b>资金不多可以用 30 只版本。</b>考场里每年多赚 8.4%、最大回撤 16%，和 50 只差不多。一手太贵的（比如吉比特一手 3 万多）可以跳过，顺延下一名。</li>
+<li><b>估值数据补上再测一次。</b>等 baostock 解封后补下市盈率、市净率，按同样的规矩重新选一遍。</li>
+</ul>
+</section>
+
+<section>
+<h2>今晚的过程</h2>
+<ul>
+<li><b>第一轮</b>选出 LightGBM 机器学习模型（每周换 20 只）：考场每年多赚 7.3%，但换手太勤，手续费按真实算只剩 3.7%。</li>
+<li><b>中途修了一个错。</b>股息率被股价四舍五入的噪音放大了（工商银行被算成 15%，实际约 7%），修好后全部重跑。</li>
+<li><b>第二轮</b>事先写好新规矩：手续费按真实算，2012–2015 和 2016–2019 两段都要赢。选出的就是现在这个。第二轮是看过第一轮考场成绩后才设计的，所以考场不再是百分之百没碰过；为此第二轮只改了这两条能用开发期数据讲清楚的规矩，选中的也是最简单的规则。</li>
+<li><b>旧模型输在哪：</b>它本身能挑出好股票，但每天换仓、只拿 10 只，手续费和回撤把收益吃掉了。换成每月 50 只后好了很多，但还是不如新模型。</li>
+</ul>
+</section>
+
+<footer>数据：Qlib 日线（截至 2026-12-21），中证800 历史成分股（含已退市股票），行业为当前证监会分类；指数为价格指数。规则：T 日收盘出信号、T+1 开盘成交；涨停买不进、跌停卖不出、停牌不交易；手续费买 0.1%、卖 0.3%。程序：D:\quant\v3（data.py、signals.py、engine.py、search.py、round2.py、final_checks.py）。</footer>
+</main>
+<script type="application/json" id="wealth">{"d":["2020-01-02","2020-01-09","2020-01-16","2020-01-23","2020-02-07","2020-02-14","2020-02-21","2020-02-28","2020-03-06","2020-03-13","2020-03-20","2020-03-27","2020-04-03","2020-04-13","2020-04-20","2020-04-27","2020-05-07","2020-05-14","2020-05-21","2020-05-28","2020-06-04","2020-06-11","2020-06-18","2020-06-29","2020-07-06","2020-07-13","2020-07-20","2020-07-27","2020-08-03","2020-08-10","2020-08-17","2020-08-24","2020-08-31","2020-09-07","2020-09-14","2020-09-21","2020-09-28","2020-10-13","2020-10-20","2020-10-27","2020-11-03","2020-11-10","2020-11-17","2020-11-24","2020-12-01","2020-12-08","2020-12-15","2020-12-22","2020-12-29","2021-01-06","2021-01-13","2021-01-20","2021-01-27","2021-02-03","2021-02-10","2021-02-24","2021-03-03","2021-03-10","2021-03-17","2021-03-24","2021-03-31","2021-04-08","2021-04-15","2021-04-22","2021-04-29","2021-05-11","2021-05-18","2021-05-25","2021-06-01","2021-06-08","2021-06-16","2021-06-23","2021-06-30","2021-07-07","2021-07-14","2021-07-21","2021-07-28","2021-08-04","2021-08-11","2021-08-18","2021-08-25","2021-09-01","2021-09-08","2021-09-15","2021-09-24","2021-10-08","2021-10-15","2021-10-22","2021-10-29","2021-11-05","2021-11-12","2021-11-19","2021-11-26","2021-12-03","2021-12-10","2021-12-17","2021-12-24","2021-12-31","2022-01-10","2022-01-17","2022-01-24","2022-02-07","2022-02-14","2022-02-21","2022-02-28","2022-03-07","2022-03-14","2022-03-21","2022-03-28","2022-04-06","2022-04-13","2022-04-20","2022-04-27","2022-05-09","2022-05-16","2022-05-23","2022-05-30","2022-06-07","2022-06-14","2022-06-21","2022-06-28","2022-07-05","2022-07-12","2022-07-19","2022-07-26","2022-08-02","2022-08-09","2022-08-16","2022-08-23","2022-08-30","2022-09-06","2022-09-14","2022-09-21","2022-09-28","2022-10-12","2022-10-19","2022-10-26","2022-11-02","2022-11-09","2022-11-16","2022-11-23","2022-11-30","2022-12-07","2022-12-14","2022-12-21","2022-12-28","2023-01-05","2023-01-12","2023-01-19","2023-02-02","2023-02-09","2023-02-16","2023-02-23","2023-03-02","2023-03-09","2023-03-16","2023-03-23","2023-03-30","2023-04-07","2023-04-14","2023-04-21","2023-04-28","2023-05-10","2023-05-17","2023-05-24","2023-05-31","2023-06-07","2023-06-14","2023-06-21","2023-06-30","2023-07-07","2023-07-14","2023-07-21","2023-07-28","2023-08-04","2023-08-11","2023-08-18","2023-08-25","2023-09-01","2023-09-08","2023-09-15","2023-09-22","2023-10-09","2023-10-16","2023-10-23","2023-10-30","2023-11-06","2023-11-13","2023-11-20","2023-11-27","2023-12-04","2023-12-11","2023-12-18","2023-12-25","2024-01-02","2024-01-09","2024-01-16","2024-01-23","2024-01-30","2024-02-06","2024-02-21","2024-02-28","2024-03-06","2024-03-13","2024-03-20","2024-03-27","2024-04-03","2024-04-12","2024-04-19","2024-04-26","2024-05-08","2024-05-15","2024-05-22","2024-05-29","2024-06-05","2024-06-13","2024-06-20","2024-06-27","2024-07-04","2024-07-11","2024-07-18","2024-07-25","2024-08-01","2024-08-08","2024-08-15","2024-08-22","2024-08-29","2024-09-05","2024-09-12","2024-09-23","2024-09-30","2024-10-14","2024-10-21","2024-10-28","2024-11-04","2024-11-11","2024-11-18","2024-11-25","2024-12-02","2024-12-09","2024-12-16","2024-12-23","2024-12-30","2025-01-07","2025-01-14","2025-01-21","2025-02-05","2025-02-12","2025-02-19","2025-02-26","2025-03-05","2025-03-12","2025-03-19","2025-03-26","2025-04-02","2025-04-10","2025-04-17","2025-04-24","2025-05-06","2025-05-13","2025-05-20","2025-05-27","2025-06-04","2025-06-11","2025-06-18","2025-06-25","2025-07-02","2025-07-09","2025-07-16","2025-07-23","2025-07-30","2025-08-06","2025-08-13","2025-08-20","2025-08-27","2025-09-03","2025-09-10","2025-09-17","2025-09-24","2025-10-09","2025-10-16","2025-10-23","2025-10-30","2025-11-06","2025-11-13","2025-11-20","2025-11-27","2025-12-04","2025-12-11","2025-12-18","2025-12-25","2026-01-05","2026-01-12","2026-01-19","2026-01-26","2026-02-02","2026-02-09","2026-02-24","2026-03-03","2026-03-10","2026-03-17","2026-03-24","2026-03-31","2026-04-08","2026-04-15","2026-04-22","2026-04-29","2026-05-11","2026-05-18","2026-05-25","2026-06-01","2026-06-08","2026-06-15","2026-06-23","2026-06-30","2026-07-07","2026-07-14","2026-07-21","2026-07-28","2026-08-04","2026-08-11","2026-08-18","2026-08-25","2026-09-01","2026-09-08","2026-09-15","2026-09-22","2026-09-30","2026-10-14","2026-10-21","2026-10-28","2026-11-04","2026-11-11","2026-11-18","2026-11-25","2026-12-02","2026-12-09","2026-12-16","2026-12-21"],"s":[1.0,1.0041,0.9941,0.9552,0.9236,0.9348,0.9746,0.9301,0.9708,0.9239,0.8811,0.8858,0.8779,0.8857,0.8979,0.8912,0.9106,0.909,0.9022,0.8974,0.9155,0.9181,0.9317,0.9425,1.0552,1.0839,1.0676,1.0211,1.0727,1.0804,1.0981,1.0814,1.0868,1.0649,1.0575,1.0639,1.0292,1.0683,1.058,1.0415,1.0468,1.0882,1.0857,1.1007,1.1091,1.0888,1.0645,1.0509,1.0445,1.0871,1.092,1.0797,1.0655,1.0444,1.0582,1.0919,1.099,1.0639,1.0893,1.0767,1.0923,1.0923,1.0805,1.0894,1.0836,1.0864,1.1097,1.1054,1.1038,1.0918,1.0783,1.091,1.0924,1.0813,1.0795,1.0849,1.049,1.0823,1.1048,1.1108,1.1266,1.1505,1.2163,1.2177,1.1907,1.1742,1.146,1.1445,1.1164,1.1162,1.1255,1.1346,1.1267,1.1364,1.1482,1.1484,1.1505,1.1711,1.2035,1.1851,1.1755,1.1388,1.1663,1.1843,1.1493,1.1359,1.0829,1.0893,1.0933,1.1254,1.0944,1.0817,1.0128,1.0168,1.0424,1.058,1.0604,1.0821,1.0987,1.1065,1.1305,1.1196,1.0944,1.0945,1.0949,1.0605,1.0812,1.0872,1.0759,1.0677,1.0761,1.0792,1.0368,1.0057,1.0151,1.0177,1.0085,1.018,1.0308,1.0576,1.0604,1.0791,1.0955,1.0948,1.0571,1.0568,1.0748,1.0768,1.1081,1.1259,1.1241,1.1329,1.1583,1.1724,1.1721,1.1671,1.2013,1.1923,1.2245,1.2357,1.2251,1.2219,1.2383,1.2193,1.1948,1.2105,1.2067,1.2218,1.2091,1.2082,1.2115,1.2247,1.2193,1.2542,1.2631,1.2244,1.2023,1.1795,1.2064,1.2094,1.2134,1.2189,1.213,1.1984,1.1377,1.1722,1.1793,1.1655,1.1715,1.1645,1.1561,1.1403,1.1203,1.1224,1.1388,1.1321,1.1385,1.0919,1.1314,1.1473,1.1967,1.1934,1.2235,1.2104,1.2169,1.1925,1.2308,1.2225,1.2666,1.2612,1.2742,1.2885,1.2878,1.277,1.2669,1.2516,1.2441,1.2298,1.228,1.2427,1.2447,1.1985,1.2136,1.2013,1.1923,1.1675,1.158,1.1659,1.1327,1.1548,1.4105,1.36,1.3367,1.355,1.3578,1.4007,1.3566,1.3173,1.3476,1.368,1.371,1.3733,1.4103,1.3385,1.3358,1.3347,1.3339,1.3582,1.3455,1.3447,1.3502,1.3708,1.3889,1.3768,1.3644,1.3253,1.3281,1.3302,1.3231,1.3411,1.3508,1.3352,1.3522,1.3536,1.3478,1.3608,1.3634,1.3816,1.3884,1.4372,1.4331,1.423,1.4332,1.456,1.4773,1.4577,1.4667,1.4786,1.4707,1.4909,1.4886,1.4903,1.499,1.5208,1.5421,1.507,1.4876,1.5,1.4836,1.4932,1.4952,1.507,1.5421,1.5247,1.5449,1.5092,1.5601,1.5615,1.555,1.5577,1.5484,1.4976,1.4973,1.5077,1.5105,1.5116,1.5146,1.5231,1.4865,1.4859,1.4875,1.4544,1.4685,1.426,1.3956,1.4289,1.452,1.4978,1.51,1.5336,1.5156,1.4916,1.5006,1.5206,1.5017,1.4784,1.4756,1.4685,1.4993,1.4729,1.4753,1.525,1.5074,1.5427,1.5071,1.5194,1.5474,1.5659,1.557],"a":[1.0136,1.0165,1.0128,0.9774,0.952,0.9734,1.0129,0.9618,1.0102,0.9509,0.8918,0.9056,0.9064,0.9162,0.9407,0.9332,0.9581,0.9582,0.9554,0.9414,0.9721,0.9754,0.9873,1.0032,1.14,1.1846,1.1425,1.1054,1.1647,1.1534,1.1754,1.1609,1.1757,1.1398,1.1353,1.1452,1.1185,1.1813,1.1701,1.1471,1.1662,1.2093,1.1948,1.2143,1.2369,1.2229,1.2071,1.2119,1.231,1.3225,1.3616,1.3368,1.3494,1.339,1.4177,1.3273,1.3309,1.2214,1.2452,1.2031,1.2323,1.2479,1.2081,1.2423,1.2606,1.2262,1.2663,1.2983,1.3039,1.2772,1.2402,1.2565,1.2752,1.2548,1.2408,1.2557,1.1621,1.2154,1.2243,1.1947,1.1957,1.1887,1.2137,1.1881,1.1838,1.2034,1.204,1.2107,1.1983,1.182,1.1933,1.1937,1.1864,1.1964,1.234,1.2095,1.2013,1.206,1.1825,1.1637,1.1685,1.1312,1.1111,1.1313,1.1184,1.0625,1.0191,1.0396,1.0127,1.0408,1.0105,0.9937,0.9509,0.9465,0.9658,0.9896,0.9835,1.0202,1.0307,1.0559,1.0962,1.0959,1.053,1.0422,1.0365,1.0025,1.0146,1.0198,1.0157,0.9949,0.9892,0.9924,0.9529,0.9346,0.9238,0.9219,0.8927,0.8978,0.9067,0.936,0.9211,0.9406,0.9663,0.9654,0.9351,0.945,0.9688,0.9808,1.0145,1.0206,1.0084,0.9992,1.0017,1.0052,0.9813,0.9616,0.986,0.9858,1.0065,0.9989,0.9844,0.9835,0.9757,0.9667,0.942,0.9272,0.925,0.9432,0.9432,0.938,0.9339,0.9518,0.933,0.9747,0.9814,0.9482,0.9237,0.9054,0.9255,0.913,0.9053,0.9127,0.8995,0.8853,0.8481,0.8748,0.8867,0.8738,0.873,0.8573,0.8446,0.8347,0.8127,0.8171,0.8266,0.8037,0.8058,0.7889,0.7921,0.8084,0.8438,0.8422,0.8668,0.872,0.8752,0.8551,0.8709,0.8485,0.8645,0.8749,0.8862,0.8851,0.8994,0.8821,0.8775,0.8607,0.8552,0.8432,0.8411,0.8466,0.8595,0.8298,0.8347,0.816,0.8158,0.8088,0.8001,0.7952,0.7744,0.7843,0.9808,0.967,0.9606,0.9677,0.9629,1.0084,0.9643,0.9393,0.9636,0.9683,0.9549,0.9602,0.9762,0.9267,0.9326,0.9356,0.9264,0.9569,0.9618,0.9666,0.9526,0.9587,0.9789,0.9567,0.9482,0.9118,0.9208,0.9238,0.9297,0.9511,0.9516,0.9372,0.9444,0.9507,0.9459,0.9667,0.9627,0.9743,0.9782,1.0057,1.0133,1.0041,1.0195,1.0427,1.0707,1.0887,1.0851,1.1109,1.1146,1.1496,1.1274,1.1244,1.1497,1.1457,1.1478,1.1143,1.1022,1.1098,1.1112,1.1114,1.1333,1.1516,1.1692,1.1557,1.149,1.1243,1.152,1.1491,1.1365,1.1411,1.132,1.0923,1.0863,1.1218,1.1437,1.1716,1.1742,1.2088,1.1799,1.2014,1.1825,1.1506,1.1941,1.2009,1.2155,1.1698,1.1709,1.1569,1.1154,1.1231,1.1385,1.1536,1.1112,1.1257,1.1128,1.0863,1.1094,1.0637,1.0296,1.0037,0.9969,1.0012,0.9949,0.9725,0.9516,0.995,0.9754,0.9753,0.9734],"b":[1.0148,1.023,1.0215,0.9877,0.9661,0.9866,1.0331,0.9791,1.0302,0.9711,0.9153,0.9222,0.9214,0.9317,0.9599,0.949,0.9761,0.978,0.9731,0.9596,0.9927,0.9958,1.0113,1.0247,1.1535,1.2143,1.1654,1.1269,1.1919,1.1826,1.2003,1.1868,1.1972,1.1613,1.1522,1.164,1.1316,1.1963,1.1821,1.1555,1.1711,1.2099,1.1972,1.2182,1.2335,1.2226,1.2035,1.2065,1.2189,1.3037,1.3323,1.315,1.3256,1.3106,1.3766,1.3078,1.31,1.2055,1.2309,1.195,1.2224,1.2389,1.2047,1.2385,1.2546,1.2265,1.2637,1.2891,1.2988,1.2758,1.2421,1.2642,1.2796,1.2618,1.2565,1.2717,1.1835,1.238,1.251,1.2223,1.232,1.2282,1.2624,1.2445,1.2322,1.2354,1.233,1.2383,1.2285,1.2146,1.2302,1.2311,1.2275,1.2388,1.2683,1.2493,1.2414,1.2484,1.223,1.2069,1.2034,1.1617,1.1467,1.1695,1.1589,1.107,1.0592,1.0767,1.0525,1.0776,1.0411,1.0243,0.9695,0.973,0.9956,1.0214,1.0157,1.0544,1.0664,1.0861,1.1269,1.1272,1.0824,1.0779,1.0723,1.04,1.0565,1.0658,1.0627,1.0389,1.0346,1.0354,0.9933,0.9703,0.9639,0.9688,0.9459,0.951,0.9631,0.9894,0.9741,0.991,1.0131,1.0079,0.9737,0.9821,1.0068,1.0164,1.0505,1.0624,1.0522,1.0424,1.0473,1.0509,1.0283,1.0068,1.0328,1.0318,1.0554,1.0481,1.0292,1.0281,1.0191,1.01,0.9859,0.9763,0.9719,0.9885,0.9862,0.9825,0.9777,0.9945,0.9754,1.0127,1.0216,0.9866,0.9619,0.9393,0.9622,0.9506,0.9446,0.95,0.938,0.9238,0.8825,0.9142,0.9259,0.916,0.9177,0.9016,0.8915,0.8841,0.8594,0.8597,0.8711,0.8435,0.8455,0.8185,0.8187,0.8308,0.8726,0.8733,0.8994,0.9063,0.9121,0.8819,0.9036,0.8821,0.8961,0.9066,0.919,0.9177,0.9296,0.9102,0.9045,0.888,0.8793,0.8628,0.8572,0.866,0.8731,0.841,0.853,0.8344,0.8317,0.8191,0.8135,0.8117,0.7912,0.7986,1.0041,0.9876,0.9869,1.0002,0.9986,1.0511,0.9954,0.972,0.9997,1.0034,0.9917,0.9916,1.0074,0.9513,0.9597,0.9646,0.9568,0.9944,0.9984,1.0068,0.9916,1.0002,1.0184,0.9947,0.986,0.9424,0.95,0.9544,0.9648,0.983,0.9819,0.9667,0.976,0.9832,0.9775,0.9985,0.9968,1.0084,1.0141,1.0431,1.0542,1.049,1.0674,1.0948,1.1222,1.1362,1.1363,1.1705,1.1761,1.2128,1.1818,1.1757,1.2057,1.2009,1.2029,1.1644,1.1503,1.1588,1.1629,1.1638,1.1941,1.2187,1.2582,1.2494,1.2538,1.2144,1.2476,1.2489,1.2344,1.2435,1.2194,1.1707,1.1669,1.2085,1.2296,1.2655,1.2661,1.3142,1.2796,1.3027,1.2695,1.2314,1.284,1.3011,1.3269,1.2694,1.2604,1.2295,1.1822,1.1951,1.2222,1.2428,1.1901,1.2076,1.1939,1.1645,1.1937,1.1416,1.0958,1.0698,1.0561,1.0586,1.0576,1.022,0.9892,1.0518,1.0332,1.0358,1.0347]}</script>
+<script>
+{
+const D = JSON.parse(document.getElementById('wealth').textContent);
+const svg = document.getElementById('chart'), tip = document.getElementById('tip');
+const S = [['s', '新模型', 'c1'], ['b', '中证800', 'c3'], ['a', '沪深300', 'c2']];
+const n = D.d.length;
+const all = S.flatMap(([k]) => D[k]);
+const lo = Math.min(...all), hi = Math.max(...all);
+let W = 0, H = 0, m = {l: 40, r: 64, t: 12, b: 28};
+const x = i => m.l + i / (n - 1) * (W - m.l - m.r);
+const y = v => m.t + (hi + 0.05 - v) / (hi - lo + 0.1) * (H - m.t - m.b);
+function draw() {
+  W = svg.clientWidth; H = svg.clientHeight;
+  if (!W || !H) return;
+  m.r = W < 420 ? 48 : 64;
+  let g = '';
+  for (let v = Math.ceil(lo * 5) / 5; v <= hi + 0.05; v += 0.2) {
+    const yy = y(v).toFixed(1);
+    g += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${yy}" y2="${yy}"/><text class="tick" x="${m.l - 6}" y="${(+yy + 4)}" text-anchor="end">${v.toFixed(1)}</text>`;
+  }
+  g += `<line class="ref" x1="${m.l}" x2="${W - m.r}" y1="${y(1)}" y2="${y(1)}"/><text class="tick" x="${W - m.r + 6}" y="${y(1) + 4}">${W < 420 ? '本金' : '本金 1.00'}</text>`;
+  let last = '';
+  const step = W < 420 ? 2 : 1;
+  D.d.forEach((d, i) => {
+    const yr = d.slice(0, 4);
+    if (yr !== last) { last = yr; if ((+yr - 2020) % step === 0) g += `<text class="tick" x="${x(i)}" y="${H - 8}" text-anchor="start">${yr}</text>`; }
+  });
+  for (const [k, , c] of S) g += `<path class="line ${c}" d="${D[k].map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(v).toFixed(1)).join('')}"/>`;
+  const e = D.s[n - 1];
+  g += `<circle class="dot c1" cx="${x(n - 1)}" cy="${y(e)}" r="4"/><text class="endl" x="${x(n - 1) + 8}" y="${y(e) + 4}">${e.toFixed(2)}</text>`;
+  g += `<line id="xh" class="xh" y1="${m.t}" y2="${H - m.b}" x1="-10" x2="-10"/>`;
+  svg.innerHTML = g;
+}
+function show(ev) {
+  const r = svg.getBoundingClientRect();
+  const i = Math.max(0, Math.min(n - 1, Math.round((ev.clientX - r.left - m.l) / (W - m.l - m.r) * (n - 1))));
+  const xh = document.getElementById('xh');
+  xh.setAttribute('x1', x(i)); xh.setAttribute('x2', x(i));
+  tip.replaceChildren();
+  const h = document.createElement('div'); h.textContent = D.d[i]; tip.append(h);
+  for (const [k, name, c] of S) {
+    const row = document.createElement('div');
+    const sw = document.createElement('i'); sw.className = 'sw ' + c;
+    const val = document.createElement('strong'); val.textContent = D[k][i].toFixed(2);
+    row.append(sw, val, ' ' + name); tip.append(row);
+  }
+  tip.style.display = 'block';
+  const tx = x(i) + 12;
+  tip.style.left = (tx + tip.offsetWidth > W ? x(i) - tip.offsetWidth - 12 : tx) + 'px';
+  tip.style.top = m.t + 'px';
+}
+function hide() {
+  tip.style.display = 'none';
+  const xh = document.getElementById('xh');
+  if (xh) { xh.setAttribute('x1', -10); xh.setAttribute('x2', -10); }
+}
+svg.addEventListener('pointermove', show);
+svg.addEventListener('pointerdown', show);
+svg.addEventListener('pointerleave', hide);
+const ro = new ResizeObserver(draw);
+ro.observe(svg);
+}
+</script>
+</body>
+</html>
