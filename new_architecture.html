@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>推荐的新选股架构</title>
+<meta name="claude:search" content="A股选股模型的新架构方案。按一天的时间顺序画出流程：晚上挑股，早上看美股定仓位，开盘买，收盘复盘，周末重新训练。页面还列出每个环节从现在到改成的对比、测过但不做的方案和上线步骤。天蓝色和白色配色，大白话讲解，像一份架构设计说明书。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600&family=Inter:wght@400;600&family=Noto+Sans+SC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e6eef7);--sky:light-dark(#4fb3e8,#123a5c);--card:light-dark(#ffffff,#10223a);--soft:light-dark(#eef6fc,#132a45);--line:light-dark(#cfe3f2,#24476b);--mut:light-dark(#4a5d75,#a9bad0);--acc:#ff7a1a;--acc-ink:light-dark(#c2560a,#ff9a4d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;overflow-x:clip}
+h1,h2{font-family:Outfit,"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;font-weight:700;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(24px,3.2vw,34px);margin-bottom:8px}
+p{margin:0}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--sky);color:light-dark(#0b1d33,#e6eef7)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,56px);align-items:start}
+.lede{font-size:18px;margin:14px 0 22px;max-width:34em}
+.figs{display:grid;gap:12px}
+.fig{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:baseline;border-top:1px solid light-dark(#0b1d3333,#ffffff33);padding-top:10px}
+.fig b{font-family:Outfit,sans-serif;font-size:34px;line-height:1;color:light-dark(#0b1d33,#fff)}
+.fig span{font-size:15px}
+.flow{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.st{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px}
+.tm{font-family:Outfit,sans-serif;font-size:14px;padding-top:12px;text-align:right;color:light-dark(#0b1d33,#e6eef7)}
+.bx{background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;box-shadow:0 2px 0 light-dark(#2b7fb0,#081320)}
+.bx h3{margin:0;font-size:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bx p{font-size:14px;color:var(--mut);margin-top:2px}
+.new{font-size:12px;font-weight:700;color:#fff;background:var(--acc);border-radius:99px;padding:1px 8px}
+.ar{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;height:30px}
+.ar i{grid-column:2;display:flex;align-items:center;gap:8px;font-style:normal;font-size:13px;padding-left:22px;color:light-dark(#0b1d33,#cfe0f0);position:relative}
+.ar i::before{content:"";position:absolute;left:12px;top:0;bottom:6px;border-left:2px solid currentColor}
+.ar i::after{content:"";position:absolute;left:7px;bottom:0;border:6px solid transparent;border-top:7px solid currentColor;border-bottom:0}
+.loop{margin-top:12px;font-size:14px;background:light-dark(#0b1d33,#081320);color:#e6eef7;border-radius:10px;padding:10px 14px}
+.loop b{color:#ffb27a}
+.rows{display:grid;gap:0;margin-top:18px;border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:150px minmax(0,1fr) minmax(0,1.3fr);gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.row h3{margin:0;font-size:17px}
+.row .now{color:var(--mut);font-size:15px}
+.row .to{font-size:15px}
+.row .to::before{content:"→ ";color:var(--acc-ink);font-weight:700}
+.cap{color:var(--mut);font-size:14px;margin-top:6px}
+.soft{background:var(--soft)}
+.no{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:18px}
+.no div{background:var(--card);border-radius:10px;padding:14px 16px}
+.no h3{margin:0 0 4px;font-size:17px}
+.no b{color:var(--acc-ink)}
+.no p{font-size:15px;color:var(--mut)}
+.steps{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:10px}
+.steps li{display:grid;grid-template-columns:120px 110px minmax(0,1fr);gap:14px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line)}
+.steps .w{font-weight:700}.steps .d{color:var(--mut);font-size:15px}
+.gate{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:20px;font-size:15px}
+.gate span{background:var(--soft);border-radius:99px;padding:6px 12px}
+.gate em{font-style:normal;color:var(--acc-ink);font-weight:700}
+.note{margin-top:22px;font-size:15px;max-width:52em}
+.note b{color:var(--acc-ink)}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr);gap:4px}.steps li{grid-template-columns:minmax(0,1fr);gap:2px}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+<div class="wrap hero">
+  <div>
+    <h1>推荐的新选股架构</h1>
+    <p class="lede">晚上挑股，早上看美股定仓位，收盘记账复盘。中间加三道关：只在同行业、同波动的股票之间比；选出来的不扎堆；换仓留缓冲。</p>
+    <div class="figs" id="figs"></div>
+  </div>
+  <div>
+    <ol class="flow" id="flow"></ol>
+    <p class="loop"><b>每周末</b>：把这一周的结果放回去重新训练；新模型和旧模型在模拟账户里比赛，赢了才换。整个流程放在云端自动跑，电脑关机也出名单，出错推送到手机。</p>
+  </div>
+</div>
+</header>
+
+<section class="band">
+<div class="wrap">
+  <h2>每个环节：现在 → 改成</h2>
+  <p class="cap">标了“新”的环节，是现在完全没有的。</p>
+  <div class="rows" id="rows"></div>
+</div>
+</section>
+
+<section class="band soft">
+<div class="wrap">
+  <h2>测过了、不做的</h2>
+  <p class="cap">这些方向都用历史数据验证过，结论是不值得做。</p>
+  <div class="no" id="no"></div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+  <h2>分五步上线</h2>
+  <ol class="steps" id="steps"></ol>
+  <div class="gate" id="gate"></div>
+  <p class="note"><b>说实话：</b>改完也不会天天准。好的选股模型大约 55%–60% 的日子是对的。这次改造的目标是：大盘涨的时候也跟得上，几个月下来稳定跑赢，而不是只在大盘跌的时候显得准。</p>
+  <p class="cap">数字来自 2026-12-24 的模型诊断和涨停回测。</p>
+</div>
+</section>
+
+<script>
+{
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const figs = [
+  ["0.86", "模型分数和“波动小”的相关程度：现在它几乎只会挑最稳的股票"],
+  ["8%", "大盘涨超过 1% 的日子，它跑赢大盘的比例（大盘跌超过 1% 时是 92%）"],
+  ["12 个月", "最近这一年的行情只用来考试，模型从来没学过"]
+];
+document.getElementById("figs").innerHTML = figs.map(([n, t]) => `<div class="fig"><b>${esc(n)}</b><span>${esc(t)}</span></div>`).join("");
+
+const flow = [
+  ["晚上", "数据仓库", "行情（主数据源 + 腾讯备用）、换手率、估值、行业、美股", true, "原料"],
+  ["", "指标工厂", "原来 158 个量价指标，加换手、估值、市值、行业强弱、涨停热度", true, "指标"],
+  ["", "专家打分", "3 个模型投票；只在同行业、同波动的股票之间比；重点排准前 10", true, "分数"],
+  ["", "组合经理", "挑 10 只：同行业最多 2 只，整体跟得上大盘，跌出前 20 才卖", true, "明日名单 + 备选"],
+  ["08:30", "早盘调仓", "看隔夜美股、A50 和市场热度，决定买满仓、七成还是五成", true, "仓位"],
+  ["09:30", "开盘买入", "开盘就封涨停、买不进的，换成备选", false, "成交"],
+  ["15:00", "收盘复盘", "账户今天赚了多少、大盘多少；输赢分别来自大盘、风格、行业、选股", true, ""]
+];
+document.getElementById("flow").innerHTML = flow.map(([tm, h, p, isNew, arrow]) =>
+  `<li class="st"><span class="tm">${esc(tm)}</span><div class="bx"><h3>${esc(h)}${isNew ? '<span class="new">新</span>' : ''}</h3><p>${esc(p)}</p></div></li>` +
+  (arrow ? `<li class="ar" aria-hidden="true"><i>${esc(arrow)}</i></li>` : "")).join("");
+
+const rows = [
+  ["数据", "只有一个免费数据源，它一停更我们就停；每天走手机热点完整下载 576MB", "主数据源加腾讯日线备用；补上换手率、市盈率/市净率、ST 标记、行业分类；加美股和 A50"],
+  ["股票池", "沪深300：最稳的那一头几乎全是银行和电力", "中证800（大盘 + 中盘），去掉 ST、停牌、刚上市和成交太少的"],
+  ["指标", "158 个指标，全是价格和成交量", "再加换手、估值、市值、行业强弱、涨停热度，让它看到“稳”以外的东西"],
+  ["学习方式", "最近一年没学；300 只平均用力；模型很浅，只学得会“波动小就好”", "最近的数据也拿来学；重点把前 10 排准；只在同行业、同波动的股票之间比；参数先调好再用"],
+  ["模型", "1 个模型，每天重新训练，训练完就扔", "3 个模型投票，每周重新训练，每次都存档，出了问题能回头查"],
+  ["选股", "直接拿前 10，每天要换 3–6 只，手续费一年约吃掉 25%", "同行业最多 2 只；整体涨跌幅度跟得上大盘；跌出前 20 才卖，每天最多换 2 只；用一个开关选“稳健”或“进攻”"],
+  ["仓位", "永远满仓", "早上看美股、A50、市场热度，决定满仓、七成或五成（回测有用才打开）"],
+  ["复盘", "只能取当天实时行情，错过的日子补不了；查的日子和模型预测的日子对不上", "用日线数据算，错过的能补；直接看账户今天赚多少；输赢拆成大盘、风格、行业、选股四块"],
+  ["运行", "靠这台电脑，关机就停；出了错没人知道；设置分散在 3 个程序里", "放到 GitHub 云端每天自动跑；失败或报警推送到手机；设置统一放在一个文件里"],
+  ["上线规矩", "改了直接上线（改成前 10 就是没回测直接上的）", "先回测过关，再在模拟账户里跟旧版并排跑 20 个交易日，赢了才换"]
+];
+document.getElementById("rows").innerHTML = rows.map(([h, now, to]) =>
+  `<div class="row"><h3>${esc(h)}</h3><p class="now">${esc(now)}</p><p class="to">${esc(to)}</p></div>`).join("");
+
+const no = [
+  ["追涨停", "能猜中 46%，但真涨停的开盘就封死，买不进；能买到的每次平均 ", "−1.5%", "，2023–2026 年每年都亏。"],
+  ["市场情绪当选股指标", "加进去以后验证期每年超额从 21.0% 掉到 ", "11.8%", "，变差了。"],
+  ["只看 A 股自己的情绪来加减仓", "最好的一种一年只多赚 0.8 个百分点，“冰点减仓”反而少赚 ", "6.2 个百分点", "。美股隔夜还没测过，放在第四步。"],
+  ["深度学习、盘中交易", "数据量和显卡都不够，提升也不确定，", "先不做", "。"]
+];
+document.getElementById("no").innerHTML = no.map(([h, a, b, c]) =>
+  `<div><h3>${esc(h)}</h3><p>${esc(a)}<b>${esc(b)}</b>${esc(c)}</p></div>`).join("");
+
+const steps = [
+  ["第一步", "今天 · 我", "复盘改成能补、口径对、拆原因；前 10 加换仓缓冲；每天存档；加备用数据源"],
+  ["第二步", "1–2 天 · Codex", "改学习方式：最近一年也学、重点排准前 10、调参"],
+  ["第三步", "1–2 天 · Codex", "改选股：换中证800、同行业同波动之间比、同行业最多 2 只、风格开关"],
+  ["第四步", "2–3 天 · Codex", "加新数据：换手率、估值、美股隔夜；测早盘调仓有没有用"],
+  ["第五步", "1 天 · 我 + Codex", "搬到云端、手机提醒、新旧模型并排跑"]
+];
+document.getElementById("steps").innerHTML = steps.map(([a, b, c]) =>
+  `<li><span class="w">${esc(a)}</span><span class="d">${esc(b)}</span><span>${esc(c)}</span></li>`).join("");
+
+const gate = ["验证期定规则", "测试期考一次", "比现在的版本好", "模拟账户并跑 20 天", "才正式替换"];
+document.getElementById("gate").innerHTML = "<em>每一步都要过：</em>" + gate.map(g => `<span>${esc(g)}</span>`).join(" → ");
+}
+</script>
+</body>
+</html>
